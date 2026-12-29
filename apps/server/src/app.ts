@@ -1,4 +1,4 @@
-import { commerce, type PaymentProvider } from "@commerce/commerce"
+import { commerce, type ImageStorage, type PaymentProvider } from "@commerce/commerce"
 import { CommerceError, type CommerceModule, type Connection, Kernel } from "@commerce/framework"
 import cookie from "@fastify/cookie"
 import cors from "@fastify/cors"
@@ -9,6 +9,7 @@ import Fastify from "fastify"
 import {
   hasZodFastifySchemaValidationErrors, jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider,
 } from "fastify-type-provider-zod"
+import { createHash, timingSafeEqual } from "node:crypto"
 
 export type AppOptions = {
   currency: string
@@ -16,6 +17,10 @@ export type AppOptions = {
   /** Websites whose pages may call the store API from a browser. */
   storefrontOrigins: string[]
   secureCookies: boolean
+  images: ImageStorage
+  storefrontUrl: string | null
+  /** Requests that carry this in `x-storefront-key` skip the rate limit. For your storefront's server. */
+  storefrontKey?: string
   /** Add-ons, loaded after the commerce module. */
   modules: CommerceModule[]
   trustProxy?: boolean
@@ -24,7 +29,7 @@ export type AppOptions = {
 
 export async function createApp(db: Connection["db"], options: AppOptions) {
   const kernel = new Kernel(db, [
-    commerce({ currency: options.currency, payments: options.payments, secureCookies: options.secureCookies }),
+    commerce(options),
     ...options.modules,
   ])
   await kernel.setup()
@@ -55,7 +60,17 @@ export async function createApp(db: Connection["db"], options: AppOptions) {
 
   await app.register(cookie)
   await app.register(cors, { origin: options.storefrontOrigins, credentials: false, methods: ["GET", "POST", "PATCH"] })
-  await app.register(rateLimit, { max: 600, timeWindow: "1 minute" })
+  await app.register(rateLimit, {
+    max: 600,
+    timeWindow: "1 minute",
+    // A storefront's server calls for all its shoppers from one address, so it needs no limit.
+    allowList: (request) => {
+      const sent = request.headers["x-storefront-key"]
+      if (!options.storefrontKey || typeof sent !== "string") return false
+      const [a, b] = [sent, options.storefrontKey].map((key) => createHash("sha256").update(key).digest())
+      return timingSafeEqual(a!, b!)
+    },
+  })
   await app.register(swagger, {
     openapi: { info: { title: "Commerce API", version: "0.1.0" } },
     transform: jsonSchemaTransform,

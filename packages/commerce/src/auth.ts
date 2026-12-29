@@ -85,10 +85,15 @@ export class Auth {
 
   /** Route guard: `{ onRequest: auth.require("orders") }`. */
   require(permission?: Permission) {
+    return this.requireAny(permission ? [permission] : [])
+  }
+
+  /** Lets in staff who hold at least one of these. An empty list means any signed-in staff. */
+  requireAny(permissions: Permission[]) {
     return async (request: FastifyRequest) => {
       const person = await this.whoIs(request)
       if (!person) throw new CommerceError("signed_out", "Sign in to continue", 401)
-      if (permission && !person.permissions.includes(permission)) {
+      if (permissions.length && !permissions.some((p) => person.permissions.includes(p))) {
         throw new CommerceError("not_allowed", "Your role does not include this", 403)
       }
     }

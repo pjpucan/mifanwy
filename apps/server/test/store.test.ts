@@ -1,6 +1,6 @@
-import type { Customizer } from "@commerce/commerce"
+import { type Customizer, schema } from "@commerce/commerce"
 import type { CommerceModule } from "@commerce/framework"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { startTestStore, type TestStore } from "./helpers.ts"
 
@@ -233,16 +233,19 @@ describe("B2B and vendors", () => {
 })
 
 describe("marketing pages", () => {
-  const hero = (settings = {}) => ({ type: "hero", settings: { heading: "Hello", ...settings } })
+  const block = (type: string, settings = {}) => ({ type, settings })
+  const hero = (text = "Hello", button = {}) => ({
+    type: "hero", settings: {}, blocks: [block("heading", { text }), block("button", { label: "Shop", ...button })],
+  })
   const save = (sections: object[], slug = `page-${n}`) => s.admin("PUT", `/pages/${slug}`, { title: "Home", sections })
   const publish = (published = true) => s.admin("POST", `/pages/page-${n}/publish`, { published })
-  const heading = async (query = "") => (await s.store("GET", `/pages/page-${n}${query}`)).body.page?.sections[0].settings.heading
+  const heading = async (query = "") => (await s.store("GET", `/pages/page-${n}${query}`)).body.page?.sections[0].blocks[0].settings.text
 
   it("keeps edits in a draft until they are published", async () => {
     const { page } = (await save([hero()])).body
     expect(await heading()).toBeUndefined()
     await publish()
-    await save([{ ...hero({ heading: "New" }), id: page.draft.sections[0].id }])
+    await save([hero("New")])
     expect(await heading()).toBe("Hello")
     expect(await heading(`?preview=${page.preview_token}`)).toBe("New")
     expect(await heading("?preview=guess")).toBe("Hello")
@@ -252,18 +255,23 @@ describe("marketing pages", () => {
     expect((await s.store("GET", `/pages/page-${n}`)).status).toBe(404)
   })
 
-  it("keeps section ids between saves and gives copies their own", async () => {
-    const first = (await save([hero()])).body.page.draft.sections[0]
-    const { sections } = (await save([first, first])).body.page.draft
-    expect(sections[0].id).toBe(first.id)
-    expect(sections[1].id).not.toBe(first.id)
+  it("keeps ids when sections and blocks move, and gives copies their own", async () => {
+    const [first, second] = (await save([hero("One"), hero("Two")])).body.page.draft.sections
+    first.blocks.reverse()
+    const { sections } = (await save([second, first, first])).body.page.draft
+    expect(sections.slice(0, 2)).toEqual([second, first])
+    const ids = sections.flatMap((x: any) => [x.id, ...x.blocks.map((b: any) => b.id)])
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it("refuses unknown sections, empty required settings and script links", async () => {
-    expect((await save([{ type: "script", settings: {} }])).body.error.code).toBe("unknown_section")
-    expect((await save([hero({ heading: " " })])).body.error.message).toBe("Section 1 (Banner), Heading: Heading is empty")
-    expect((await save([hero({ button_link: "javascript:alert(1)" })])).body.error.code).toBe("invalid_section")
-    expect((await save([{ type: "faq", settings: { items: [{ question: "Why?" }] } }])).body.error.code).toBe("invalid_section")
+  it("refuses unknown pieces, empty required settings, script links and too many blocks", async () => {
+    const error = async (section: object) => (await save([section])).body.error
+    expect((await error({ type: "script" })).code).toBe("unknown_section")
+    expect((await error({ type: "faq", blocks: [block("button")] })).code).toBe("unknown_block")
+    expect((await error(hero(" "))).message).toBe("Banner, Heading, Heading: This is empty")
+    expect((await error(hero("Hi", { link: "javascript:alert(1)" }))).code).toBe("invalid_section")
+    expect((await error({ type: "hero", blocks: Array(4).fill(block("button", { label: "Go" })) })).code).toBe("too_many_blocks")
+    expect((await error({ type: "hero", blocks: Array(9).fill(block("text", { text: "Go" })) })).code).toBe("too_many_blocks")
   })
 
   it("lets a developer add a section type that sellers can use", async () => {
@@ -274,6 +282,59 @@ describe("marketing pages", () => {
     expect((await s.admin("GET", "/section-types")).body.section_types.map((t: any) => t.type)).toContain("countdown")
     const { page } = (await save([{ type: "countdown", settings: { ends: "2027-01-01", junk: 1 } }])).body
     expect(page.draft.sections[0].settings).toEqual({ ends: "2027-01-01", loud: false })
+  })
+
+  it("keeps store-wide settings in a draft until they are published", async () => {
+    const accent = async () => (await s.store("GET", "/site")).body.site?.settings.accent
+    const blocks = [block("menu_link", { label: "Shop", link: "/products" })]
+    await s.admin("PUT", "/site", { type: "site", settings: { name: "Plain", accent: "#112233" }, blocks })
+    expect(await accent()).toBeUndefined()
+    await s.admin("POST", "/site/publish")
+    await s.admin("PUT", "/site", { type: "site", settings: { name: "Plain", accent: "#445566" }, blocks })
+    expect(await accent()).toBe("#112233")
+    expect((await s.admin("PUT", "/site", { type: "site", settings: { name: "Plain", accent: "red" } })).body.error.code).toBe("invalid_section")
+  })
+})
+
+describe("images", () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
+  const upload = (payload: Buffer, type = "image/png", token = s.token) =>
+    s.app.inject({ method: "POST", url: "/admin/images", payload, headers: { "content-type": type, authorization: `Bearer ${token}` } })
+
+  it("stores an upload as WebP and puts it on a product", async () => {
+    const { url } = (await upload(png)).json()
+    const image = await s.app.inject(url)
+    expect(image.headers["content-type"]).toBe("image/webp")
+    expect(image.rawPayload.subarray(8, 12).toString()).toBe("WEBP")
+    await s.admin("PATCH", `/products/${tee.id}`, { images: [url] })
+    expect((await s.cartWith([{ variant_id: black, quantity: 1 }])).lines[0].image).toBe(url)
+  })
+
+  it("refuses files that are not images, and other paths", async () => {
+    expect((await upload(Buffer.from("<script>"))).json().error.code).toBe("bad_image")
+    expect((await upload(png, "text/html")).statusCode).toBe(415)
+    expect((await upload(png, "image/png", "nobody")).statusCode).toBe(401)
+    expect((await s.app.inject("/images/..%2F.env")).statusCode).toBe(404)
+  })
+})
+
+describe("sales channels", () => {
+  it("records the channel, and a shop counter sells only its own stock", async () => {
+    const { channels, locations, carts, stock } = schema
+    const online = await s.cartWith([{ variant_id: black, quantity: 1 }])
+    const { order } = (await s.checkout(online)).body
+    expect((await s.admin("GET", `/orders/${order.id}`)).body.order.channel).toBe("Online store")
+
+    await s.db.insert(locations).values({ id: `shop-${n}`, name: `Shop ${n}` })
+    await s.db.insert(stock).values({ variant_id: black, location_id: `shop-${n}`, stocked: 1 })
+    await s.db.insert(channels).values({ id: `pos-${n}`, name: `Counter ${n}`, kind: "pos", location_id: `shop-${n}` })
+    const counterSale = async (quantity: number) => {
+      const cart = await s.cartWith([{ variant_id: black, quantity }])
+      await s.db.update(carts).set({ channel_id: `pos-${n}` }).where(eq(carts.id, cart.id))
+      return s.checkout(cart)
+    }
+    expect((await counterSale(2)).status).toBe(409)
+    expect((await counterSale(1)).status).toBe(201)
   })
 })
 

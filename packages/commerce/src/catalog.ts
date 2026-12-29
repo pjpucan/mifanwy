@@ -37,6 +37,7 @@ export const UpdateProduct = z.object({
   brand: z.string().trim().max(100).nullable().optional(),
   description: z.string().max(10_000).optional(),
   status: z.enum(["draft", "published"]).optional(),
+  images: z.array(z.string().max(500).regex(/^(\/images\/|https:\/\/)/)).max(20).optional(),
 })
 
 export const SetPrice = z.object({

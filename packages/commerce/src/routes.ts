@@ -3,7 +3,8 @@ import { z } from "zod"
 import { SESSION_COOKIE } from "./auth.ts"
 import { AddLines, MAX_QUANTITY } from "./cart.ts"
 import { CreateProduct, SetPrice, UpdateProduct } from "./catalog.ts"
-import { SavePage, Slug } from "./content.ts"
+import { SavePage, SaveSection, Slug } from "./content.ts"
+import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./images.ts"
 import { Checkout } from "./orders.ts"
 import { CreateCompany, CreateVendor } from "./partners.ts"
 import { shippingOptions } from "./schema.ts"
@@ -120,6 +121,24 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
     async (req) => ({ page: await content.getForStore(req.params.slug, req.query.preview) })
   )
 
+  app.get("/store/site", { schema: tag("Get store-wide settings, such as name, colours and menu", "pages") }, async () => ({
+    site: await content.getSiteForStore(),
+  }))
+  app.get(
+    "/images/:name",
+    { schema: { hide: true, params: z.object({ name: z.string() }) } },
+    async (req, reply) => {
+      const image = await kernel.services.images.read(req.params.name)
+      if (!image) throw new CommerceError("not_found", "Image was not found", 404)
+      // The name changes with every upload, so browsers may keep it for good.
+      return reply
+        .header("content-type", "image/webp")
+        .header("cache-control", "public, max-age=31536000, immutable")
+        .header("cross-origin-resource-policy", "cross-origin")
+        .send(image)
+    }
+  )
+
   // Gateways sign the exact bytes they send, so this route must not parse the body first.
   app.register(async (scope) => {
     scope.removeAllContentTypeParsers()
@@ -136,7 +155,7 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
 }
 
 /** What staff may call. Every route names the permission it needs. */
-export function adminRoutes(app: Router, kernel: Kernel, options: { currency: string; secureCookies: boolean }) {
+export function adminRoutes(app: Router, kernel: Kernel, options: { currency: string; secureCookies: boolean; storefrontUrl: string | null }) {
   const { auth, catalog, inventory, orders, carts, content, partners } = kernel.services
   const tag = (summary: string, tags: string) => ({ summary, tags: [`Admin: ${tags}`] })
   const cookie = { path: "/", httpOnly: true, sameSite: "strict", secure: options.secureCookies } as const
@@ -160,7 +179,7 @@ export function adminRoutes(app: Router, kernel: Kernel, options: { currency: st
     return { signed_out: true }
   })
   app.get("/admin/me", { schema: tag("Who is signed in", "staff"), onRequest: auth.require() }, async (req) => ({
-    staff: await auth.whoIs(req), currency: options.currency,
+    staff: await auth.whoIs(req), currency: options.currency, storefront_url: options.storefrontUrl,
   }))
   app.post(
     "/admin/staff",
@@ -275,7 +294,22 @@ export function adminRoutes(app: Router, kernel: Kernel, options: { currency: st
     { ...contentOnly, schema: { ...tag("Publish the draft, or take the page down", "pages"), params: BySlug, body: z.object({ published: z.boolean() }) } },
     async (req) => ({ page: await content.setPublished(req.params.slug, req.body.published) })
   )
-  app.get("/admin/section-types", { ...contentOnly, schema: tag("List section types and their settings", "pages") }, async () => ({ section_types: content.sectionTypes() }))
+  app.get("/admin/section-types", { ...contentOnly, schema: tag("List section types and their settings", "pages") }, async () => content.definitions())
+  app.get("/admin/site", { ...contentOnly, schema: tag("Get store-wide settings, draft and published", "pages") }, async () => ({ site: await content.getSite() }))
+  app.put("/admin/site", { ...contentOnly, schema: { ...tag("Save store-wide settings as a draft", "pages"), body: SaveSection } }, async (req) => ({ site: await content.saveSite(req.body) }))
+  app.post("/admin/site/publish", { ...contentOnly, schema: tag("Publish store-wide settings", "pages") }, async () => ({ site: await content.publishSite() }))
+  app.register(async (scope) => {
+    scope.addContentTypeParser(IMAGE_TYPES, { parseAs: "buffer", bodyLimit: MAX_IMAGE_BYTES }, (_req, body, done) => done(null, body))
+    scope.post<{ Body: Buffer }>(
+      "/admin/images",
+      { onRequest: auth.requireAny(["content", "catalog"]), schema: tag("Upload an image. Send the file itself as the body", "pages") as object },
+      async (req, reply) => {
+        if (!Buffer.isBuffer(req.body)) throw new CommerceError("bad_image", "Send a JPG, PNG, WebP or AVIF file")
+        reply.status(201)
+        return { url: await kernel.services.images.upload(req.body) }
+      }
+    )
+  })
   app.delete("/admin/pages/:slug", { ...contentOnly, schema: { ...tag("Delete a page", "pages"), params: BySlug } }, async (req) => {
     await content.remove(req.params.slug)
     return { deleted: true }

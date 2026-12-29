@@ -1,5 +1,5 @@
 {
-  "id": "59bf88ce-4f7b-4706-8061-3bd593688d70",
+  "id": "ff8c4e71-9d35-4a57-b1ff-4c2eb6a2e6fd",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -118,6 +118,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "channel_id": {
+          "name": "channel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -148,6 +154,19 @@
       },
       "indexes": {},
       "foreignKeys": {
+        "cart_channel_id_sales_channel_id_fk": {
+          "name": "cart_channel_id_sales_channel_id_fk",
+          "tableFrom": "cart",
+          "tableTo": "sales_channel",
+          "columnsFrom": [
+            "channel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "cart_company_id_company_id_fk": {
           "name": "cart_company_id_company_id_fk",
           "tableFrom": "cart",
@@ -164,6 +183,65 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sales_channel": {
+      "name": "sales_channel",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_id": {
+          "name": "location_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sales_channel_location_id_stock_location_id_fk": {
+          "name": "sales_channel_location_id_stock_location_id_fk",
+          "tableFrom": "sales_channel",
+          "tableTo": "stock_location",
+          "columnsFrom": [
+            "location_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sales_channel_name_unique": {
+          "name": "sales_channel_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -440,7 +518,19 @@
           "name": "cart_id",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "channel_id": {
+          "name": "channel_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
+        },
+        "external_reference": {
+          "name": "external_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -460,7 +550,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "company_id": {
           "name": "company_id",
@@ -472,13 +562,13 @@
           "name": "shipping_address",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "shipping_name": {
           "name": "shipping_name",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "currency": {
           "name": "currency",
@@ -541,6 +631,27 @@
           "method": "btree",
           "with": {}
         },
+        "order_external": {
+          "name": "order_external",
+          "columns": [
+            {
+              "expression": "channel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_reference",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "order_created": {
           "name": "order_created",
           "columns": [
@@ -564,6 +675,19 @@
           "tableTo": "cart",
           "columnsFrom": [
             "cart_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "order_channel_id_sales_channel_id_fk": {
+          "name": "order_channel_id_sales_channel_id_fk",
+          "tableFrom": "order",
+          "tableTo": "sales_channel",
+          "columnsFrom": [
+            "channel_id"
           ],
           "columnsTo": [
             "id"
@@ -938,6 +1062,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "images": {
+          "name": "images",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "vendor_id": {
           "name": "vendor_id",
           "type": "text",
@@ -1147,6 +1278,37 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.site": {
+      "name": "site",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "draft": {
+          "name": "draft",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published": {
+          "name": "published",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

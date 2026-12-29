@@ -1,5 +1,6 @@
-import { type PaymentProvider, testPayments } from "@commerce/commerce"
+import { type ImageStorage, type PaymentProvider, testPayments } from "@commerce/commerce"
 import { type CommerceModule, connect } from "@commerce/framework"
+import { starterSections } from "@commerce/starter-sections"
 import { warehouse } from "@commerce/warehouse"
 import { createHmac } from "node:crypto"
 import { createApp } from "../src/app.ts"
@@ -40,8 +41,14 @@ export async function startTestStore(extra: CommerceModule[] = []) {
   await db.execute("drop schema if exists drizzle cascade")
   await db.execute("create schema public")
   const gateway = fakeGateway()
+  const files = new Map<string, Buffer>()
+  const images: ImageStorage = {
+    async save(name, data) { files.set(name, data) },
+    async read(name) { return files.get(name) ?? null },
+  }
   const { app, kernel } = await createApp(db, {
-    currency: "usd", payments: [testPayments, gateway.provider], modules: [warehouse(), ...extra],
+    currency: "usd", payments: [testPayments, gateway.provider], modules: [starterSections(), warehouse(), ...extra],
+    images, storefrontUrl: "http://shop.test",
     storefrontOrigins: ["http://shop.test"], secureCookies: false,
   })
   await kernel.migrate()
@@ -97,7 +104,7 @@ export async function startTestStore(extra: CommerceModule[] = []) {
     return [v.stocked, v.reserved]
   }
   return {
-    app, kernel, db, call, store, admin, product, cartWith, checkout, webhook, stockOf, gateway,
+    app, kernel, db, token, call, store, admin, product, cartWith, checkout, webhook, stockOf, gateway,
     stop: async () => { await app.close(); await close() },
   }
 }

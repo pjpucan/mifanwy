@@ -4,6 +4,7 @@ import { Auth } from "./auth.ts"
 import { Carts } from "./cart.ts"
 import { Catalog } from "./catalog.ts"
 import { Content } from "./content.ts"
+import { diskStorage, Images, type ImageStorage } from "./images.ts"
 import { Inventory } from "./inventory.ts"
 import { Orders } from "./orders.ts"
 import { Partners } from "./partners.ts"
@@ -21,6 +22,7 @@ declare module "@commerce/framework" {
     orders: Orders
     payments: PaymentProviders
     content: Content
+    images: Images
     partners: Partners
   }
 }
@@ -31,6 +33,9 @@ export type CommerceOptions = {
   payments: PaymentProvider[]
   /** False only when the admin is served without HTTPS, as on your own computer. */
   secureCookies: boolean
+  images: ImageStorage
+  /** Address of the store that the customizer shows. Null hides the live preview. */
+  storefrontUrl: string | null
 }
 
 export function commerce(options: CommerceOptions): CommerceModule {
@@ -44,6 +49,7 @@ export function commerce(options: CommerceOptions): CommerceModule {
       kernel.provide("pricing", new Pricing())
       kernel.provide("carts", new Carts(kernel))
       kernel.provide("content", new Content(kernel))
+      kernel.provide("images", new Images(options.images))
       kernel.provide("partners", new Partners(kernel))
       kernel.provide("payments", new PaymentProviders())
       kernel.provide("orders", new Orders(kernel))
@@ -57,7 +63,9 @@ export function commerce(options: CommerceOptions): CommerceModule {
 }
 
 export * as schema from "./schema.ts"
-export type { PageContent, Section, SectionField, SectionType } from "./content.ts"
+export { diskStorage }
+export type { ImageStorage }
+export type * from "./sections.ts"
 export { invoiceTerms, testPayments } from "./payments.ts"
 export type { PaymentProvider, PaymentRequest, PaymentResult, WebhookResult } from "./payments.ts"
 export type { Customizer, CustomizationPrice } from "./pricing.ts"

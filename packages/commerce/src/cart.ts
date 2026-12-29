@@ -1,7 +1,7 @@
 import { CommerceError, conflict, type Db, type Kernel, newId, notFound } from "@commerce/framework"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { z } from "zod"
-import { cartLines, carts, companies, type Customization, products, shippingOptions, variants } from "./schema.ts"
+import { cartLines, carts, channels, companies, type Customization, products, shippingOptions, variants } from "./schema.ts"
 
 export const MAX_QUANTITY = 10_000
 
@@ -20,8 +20,19 @@ export class Carts {
   }
 
   async create(currency: string) {
-    const [cart] = await this.#kernel.db.insert(carts).values({ id: newId("cart"), currency }).returning()
+    const channel = await this.onlineChannel()
+    const [cart] = await this.#kernel.db.insert(carts).values({ id: newId("cart"), currency, channel_id: channel.id }).returning()
     return this.get(cart!.id)
+  }
+
+  /** The website's own sales channel. Made the first time it is needed. */
+  async onlineChannel() {
+    const db = this.#kernel.db
+    const find = () => db.select().from(channels).where(eq(channels.name, "Online store"))
+    const [found] = await find()
+    if (found) return found
+    await db.insert(channels).values({ id: newId("chan"), name: "Online store", kind: "online" }).onConflictDoNothing()
+    return (await find())[0]!
   }
 
   /** The cart with current prices. Nothing priced is stored, so a cart never goes stale. */
@@ -50,6 +61,7 @@ export class Carts {
         variant_id: l.variant_id,
         product_id: l.product.id,
         handle: l.product.handle,
+        image: l.product.images[0] ?? null,
         title: l.product.title,
         for_sale: l.product.status === "published",
         vendor_id: l.product.vendor_id,

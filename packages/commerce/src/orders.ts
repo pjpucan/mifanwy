@@ -2,7 +2,7 @@ import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWork
 import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import type { PaymentResult } from "./payments.ts"
-import { carts, orderLines, orders, payments, vendors } from "./schema.ts"
+import { carts, channels, orderLines, orders, payments, vendors } from "./schema.ts"
 
 export const Address = z.object({
   name: z.string().trim().min(1).max(120),
@@ -79,7 +79,7 @@ export class Orders {
             const [order] = await tx
               .insert(orders)
               .values({
-                id: newId("order"), cart_id: cartId, email: input.email, company_id: cart.company?.id,
+                id: newId("order"), cart_id: cartId, channel_id: cart.channel_id, email: input.email, company_id: cart.company?.id,
                 shipping_address: input.shipping_address, shipping_name: shipping.name,
                 currency: cart.currency, subtotal: cart.subtotal, shipping: shipping.amount, total,
               })
@@ -96,7 +96,8 @@ export class Orders {
               customization_summary: l.customization_summary, total: l.total,
             }))
             await tx.insert(orderLines).values(lines)
-            await services.inventory.reserve(tx, lines.map((l) => ({ ...l, order_line_id: l.id })))
+            const [channel] = await tx.select().from(channels).where(eq(channels.id, cart.channel_id))
+            await services.inventory.reserve(tx, lines.map((l) => ({ ...l, order_line_id: l.id })), channel!.location_id)
             await tx.update(carts).set({ status: "completed" }).where(eq(carts.id, cartId))
             return order!
           })
@@ -111,7 +112,7 @@ export class Orders {
           const order = state.order!
           state.payment = await provider.start({
             idempotency_key: order.id, order_id: order.id, order_number: order.number, amount: order.total,
-            currency: order.currency, email: order.email, payment_terms_days: state.terms, return_url: input.return_url,
+            currency: order.currency, email: input.email, payment_terms_days: state.terms, return_url: input.return_url,
           })
         },
         undo: () => {
@@ -155,7 +156,7 @@ export class Orders {
     if (order.status === "canceled") return
     await tx.update(orders).set({ status: "canceled" }).where(eq(orders.id, orderId))
     // Nobody paid yet, so the shopper gets the cart back and can try another way to pay.
-    if (order.status === "pending") {
+    if (order.status === "pending" && order.cart_id) {
       await tx.update(carts).set({ status: "open" }).where(eq(carts.id, order.cart_id))
     }
     await this.#kernel.services.inventory.settle(tx, orderId, "release")
@@ -281,13 +282,17 @@ export class Orders {
 
   async get(id: string) {
     const db = this.#kernel.db
-    const [order] = await db.select().from(orders).where(eq(orders.id, id))
-    if (!order) throw notFound("Order")
+    const [found] = await db
+      .select({ order: orders, channel: channels.name })
+      .from(orders)
+      .innerJoin(channels, eq(channels.id, orders.channel_id))
+      .where(eq(orders.id, id))
+    if (!found) throw notFound("Order")
     const [lines, paid] = await Promise.all([
       db.select().from(orderLines).where(eq(orderLines.order_id, id)).orderBy(asc(orderLines.title), asc(orderLines.sku)),
       db.select().from(payments).where(eq(payments.order_id, id)).orderBy(asc(payments.created_at)),
     ])
-    return { ...order, lines, payments: paid }
+    return { ...found.order, channel: found.channel, lines, payments: paid }
   }
 
   /** What each vendor sold and is owed, for orders confirmed or shipped. */

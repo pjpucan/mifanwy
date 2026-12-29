@@ -11,10 +11,19 @@ CREATE TABLE "cart_line" (
 CREATE TABLE "cart" (
 	"id" text PRIMARY KEY NOT NULL,
 	"currency" text NOT NULL,
+	"channel_id" text NOT NULL,
 	"status" text DEFAULT 'open' NOT NULL,
 	"company_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "sales_channel" (
+	"id" text PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"kind" text NOT NULL,
+	"location_id" text,
+	CONSTRAINT "sales_channel_name_unique" UNIQUE("name")
 );
 --> statement-breakpoint
 CREATE TABLE "company" (
@@ -52,13 +61,15 @@ CREATE TABLE "order_line" (
 CREATE TABLE "order" (
 	"id" text PRIMARY KEY NOT NULL,
 	"number" serial NOT NULL,
-	"cart_id" text NOT NULL,
+	"cart_id" text,
+	"channel_id" text NOT NULL,
+	"external_reference" text,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"payment_status" text DEFAULT 'unpaid' NOT NULL,
-	"email" text NOT NULL,
+	"email" text,
 	"company_id" text,
-	"shipping_address" jsonb NOT NULL,
-	"shipping_name" text NOT NULL,
+	"shipping_address" jsonb,
+	"shipping_name" text,
 	"currency" text NOT NULL,
 	"subtotal" integer NOT NULL,
 	"shipping" integer NOT NULL,
@@ -114,6 +125,7 @@ CREATE TABLE "product" (
 	"description" text DEFAULT '' NOT NULL,
 	"status" text DEFAULT 'draft' NOT NULL,
 	"options" jsonb NOT NULL,
+	"images" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"vendor_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "product_handle_unique" UNIQUE("handle")
@@ -141,6 +153,12 @@ CREATE TABLE "shipping_option" (
 	"amount" integer NOT NULL,
 	"free_from" integer,
 	"active" boolean DEFAULT true NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "site" (
+	"id" text PRIMARY KEY NOT NULL,
+	"draft" jsonb NOT NULL,
+	"published" jsonb
 );
 --> statement-breakpoint
 CREATE TABLE "staff" (
@@ -181,12 +199,15 @@ CREATE TABLE "vendor" (
 --> statement-breakpoint
 ALTER TABLE "cart_line" ADD CONSTRAINT "cart_line_cart_id_cart_id_fk" FOREIGN KEY ("cart_id") REFERENCES "public"."cart"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cart_line" ADD CONSTRAINT "cart_line_variant_id_variant_id_fk" FOREIGN KEY ("variant_id") REFERENCES "public"."variant"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cart" ADD CONSTRAINT "cart_channel_id_sales_channel_id_fk" FOREIGN KEY ("channel_id") REFERENCES "public"."sales_channel"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cart" ADD CONSTRAINT "cart_company_id_company_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."company"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sales_channel" ADD CONSTRAINT "sales_channel_location_id_stock_location_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."stock_location"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "company" ADD CONSTRAINT "company_price_group_id_price_group_id_fk" FOREIGN KEY ("price_group_id") REFERENCES "public"."price_group"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "order_line" ADD CONSTRAINT "order_line_order_id_order_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."order"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "order_line" ADD CONSTRAINT "order_line_variant_id_variant_id_fk" FOREIGN KEY ("variant_id") REFERENCES "public"."variant"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "order_line" ADD CONSTRAINT "order_line_vendor_id_vendor_id_fk" FOREIGN KEY ("vendor_id") REFERENCES "public"."vendor"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "order" ADD CONSTRAINT "order_cart_id_cart_id_fk" FOREIGN KEY ("cart_id") REFERENCES "public"."cart"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "order" ADD CONSTRAINT "order_channel_id_sales_channel_id_fk" FOREIGN KEY ("channel_id") REFERENCES "public"."sales_channel"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "order" ADD CONSTRAINT "order_company_id_company_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."company"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "payment" ADD CONSTRAINT "payment_order_id_order_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."order"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "price" ADD CONSTRAINT "price_variant_id_variant_id_fk" FOREIGN KEY ("variant_id") REFERENCES "public"."variant"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -200,6 +221,7 @@ ALTER TABLE "variant" ADD CONSTRAINT "variant_product_id_product_id_fk" FOREIGN 
 CREATE INDEX "cart_line_cart" ON "cart_line" USING btree ("cart_id");--> statement-breakpoint
 CREATE INDEX "order_line_order" ON "order_line" USING btree ("order_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "order_once_per_cart" ON "order" USING btree ("cart_id") WHERE status <> 'canceled';--> statement-breakpoint
+CREATE UNIQUE INDEX "order_external" ON "order" USING btree ("channel_id","external_reference");--> statement-breakpoint
 CREATE INDEX "order_created" ON "order" USING btree ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "payment_reference" ON "payment" USING btree ("provider","reference");--> statement-breakpoint
 CREATE INDEX "payment_order" ON "payment" USING btree ("order_id");--> statement-breakpoint

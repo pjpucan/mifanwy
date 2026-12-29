@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import type { PageContent } from "./content.ts"
+import type { PageContent, Section } from "./sections.ts"
 import {
   boolean, check, index, integer, json, jsonb, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex,
 } from "drizzle-orm/pg-core"
@@ -48,6 +48,8 @@ export const products = pgTable("product", {
   description: text().notNull().default(""),
   status: text({ enum: ["draft", "published"] }).notNull().default("draft"),
   options: jsonb().$type<ProductOption[]>().notNull(),
+  /** Addresses of its pictures. The first one is the main picture. */
+  images: jsonb().$type<string[]>().notNull().default([]),
   vendor_id: text().references(() => vendors.id),
   created_at: createdAt(),
 })
@@ -103,6 +105,17 @@ export const stock = pgTable(
   ]
 )
 
+// ---- Sales channels ----
+
+/** Where sales come from: the website, a shop counter (POS), or a marketplace such as Shopee. */
+export const channels = pgTable("sales_channel", {
+  id: text().primaryKey(),
+  name: text().notNull().unique(),
+  kind: text({ enum: ["online", "pos", "marketplace"] }).notNull(),
+  /** When set, the channel sells only from this location, as a shop counter does. */
+  location_id: text().references(() => locations.id),
+})
+
 // ---- Cart ----
 
 export type Address = {
@@ -133,6 +146,7 @@ export const shippingOptions = pgTable("shipping_option", {
 export const carts = pgTable("cart", {
   id: text().primaryKey(),
   currency: text().notNull(),
+  channel_id: text().notNull().references(() => channels.id),
   status: text({ enum: ["open", "completed"] }).notNull().default("open"),
   /** Set by staff only, because it unlocks company prices and terms. */
   company_id: text().references(() => companies.id),
@@ -163,13 +177,18 @@ export const orders = pgTable(
   {
     id: text().primaryKey(),
     number: serial().notNull().unique(),
-    cart_id: text().notNull().references(() => carts.id),
+    /** Null for orders that never had a cart, such as ones from a marketplace. */
+    cart_id: text().references(() => carts.id),
+    channel_id: text().notNull().references(() => channels.id),
+    /** The order's number on the marketplace it came from. */
+    external_reference: text(),
     status: text({ enum: ["pending", "confirmed", "shipped", "canceled"] }).notNull().default("pending"),
     payment_status: text({ enum: ["unpaid", "on_terms", "paid", "refunded"] }).notNull().default("unpaid"),
-    email: text().notNull(),
+    /** Counter sales may have no email, address or delivery. */
+    email: text(),
     company_id: text().references(() => companies.id),
-    shipping_address: jsonb().$type<Address>().notNull(),
-    shipping_name: text().notNull(),
+    shipping_address: jsonb().$type<Address>(),
+    shipping_name: text(),
     currency: text().notNull(),
     subtotal: integer().notNull(),
     shipping: integer().notNull(),
@@ -181,6 +200,8 @@ export const orders = pgTable(
   (t) => [
     // Pressing "Place order" twice cannot make two orders.
     uniqueIndex("order_once_per_cart").on(t.cart_id).where(sql`status <> 'canceled'`),
+    // Importing the same marketplace order twice cannot make two orders.
+    uniqueIndex("order_external").on(t.channel_id, t.external_reference),
     index("order_created").on(t.created_at),
   ]
 )
@@ -246,6 +267,13 @@ export const pages = pgTable("page", {
   /** Lets a storefront show the draft to staff, for a preview. */
   preview_token: text().notNull(),
   updated_at: createdAt(),
+})
+
+/** One row with the store-wide settings. */
+export const site = pgTable("site", {
+  id: text().primaryKey(),
+  draft: jsonb().$type<Section>().notNull(),
+  published: jsonb().$type<Section>(),
 })
 
 // ---- Staff ----

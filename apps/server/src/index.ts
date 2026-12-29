@@ -3,17 +3,10 @@ import fastifyStatic from "@fastify/static"
 import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { createApp } from "./app.ts"
-import { env, modules, payments } from "./config.ts"
+import { appOptions, env } from "./config.ts"
 
 const { db, close } = connect(env.DATABASE_URL)
-const { app, kernel } = await createApp(db, {
-  currency: env.CURRENCY,
-  payments,
-  modules,
-  storefrontOrigins: env.STOREFRONT_ORIGINS.split(",").map((o) => o.trim()),
-  secureCookies: env.SECURE_COOKIES === "true",
-  trustProxy: env.TRUST_PROXY === "true",
-})
+const { app, kernel } = await createApp(db, appOptions)
 await kernel.migrate()
 
 const adminBuild = fileURLToPath(new URL("../../admin/dist", import.meta.url))

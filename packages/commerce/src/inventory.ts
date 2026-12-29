@@ -24,13 +24,18 @@ export class Inventory {
    * Holds stock for order lines, inside the caller's transaction. Rows are taken in a fixed
    * order so two checkouts with the same items cannot block each other.
    */
-  async reserve(tx: Db, lines: { order_line_id: string; variant_id: string; sku: string; quantity: number }[]) {
+  async reserve(
+    tx: Db,
+    lines: { order_line_id: string; variant_id: string; sku: string; quantity: number }[],
+    /** Take from this location only, as a shop counter does. */
+    onlyLocation: string | null = null
+  ) {
     const sorted = [...lines].sort((a, b) => (a.variant_id < b.variant_id ? -1 : 1))
     for (const line of sorted) {
       const levels = await tx
         .select()
         .from(stock)
-        .where(eq(stock.variant_id, line.variant_id))
+        .where(and(eq(stock.variant_id, line.variant_id), onlyLocation ? eq(stock.location_id, onlyLocation) : undefined))
         .orderBy(asc(stock.location_id))
         .for("update")
       // One location for the whole line if possible, otherwise the fullest ones first.
