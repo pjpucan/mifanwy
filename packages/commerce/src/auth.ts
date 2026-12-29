@@ -13,7 +13,7 @@ export const SESSION_COOKIE = "staff_session"
 
 /** What each role may do. `production` works on orders without seeing prices or changing the store. */
 const PERMISSIONS = {
-  owner: ["catalog", "orders", "content", "partners", "production", "staff"],
+  owner: ["catalog", "orders", "content", "partners", "production", "staff", "settings"],
   manager: ["catalog", "orders", "content", "partners", "production"],
   production: ["production"],
 } as const

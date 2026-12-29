@@ -1,7 +1,7 @@
 import { formatMoney } from "@openstall/client"
 import { locale } from "../../../../config.ts"
 import { PayLater } from "./pay-later.tsx"
-import { getOrder, orNotFound } from "../../../../lib/store.ts"
+import { getInvoices, getOrder, orNotFound } from "../../../../lib/store.ts"
 
 // The address is a secret, so it must not reach search engines or other sites.
 export const metadata = { title: "Your order", robots: { index: false }, referrer: "no-referrer" as const }
@@ -16,6 +16,7 @@ const news = {
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const order = orNotFound(await getOrder((await params).id))
+  const invoices = await getInvoices(order.id)
   const money = (amount: number) => formatMoney(amount, order.currency, locale)
   const a = order.shipping_address
   return (
@@ -29,6 +30,17 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         {a && <address className="not-italic leading-relaxed">{a.name}<br />{a.line1}<br />{a.line2 && <>{a.line2}<br /></>}{a.city} {a.region} {a.postal_code}</address>}
         <p className="text-right">Delivery {money(order.shipping)}<br /><span className="text-xl font-semibold">Total {money(order.total)}</span></p>
       </div>
+      {invoices.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-xl font-semibold">Invoices</h2>
+          <ul className="space-y-1">{invoices.map((i) => (
+            <li key={i.id}>
+              <a className="underline" target="_blank" href={`/orders/${order.id}/invoices/${i.id}`}>{i.kind === "invoice" ? "Invoice" : "Credit note"} {i.number}</a>
+              {i.credited && <span className="text-soft"> (taken back)</span>}
+            </li>
+          ))}</ul>
+        </section>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@openstall/server",
+  "name": "@openstall/server", "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -18,7 +18,7 @@
     "@openstall/commerce": "workspace:*",
     "@openstall/emails": "workspace:*",
     "@openstall/framework": "workspace:*",
-    "@openstall/paymongo": "workspace:*",
+    "@openstall/invoices": "workspace:*", "@openstall/paymongo": "workspace:*",
     "@openstall/starter-sections": "workspace:*",
     "@openstall/warehouse": "workspace:*",
     "@scalar/fastify-api-reference": "^1.89.0",

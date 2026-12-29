@@ -54,6 +54,17 @@ export type Order = {
   tracking: string | null; due_at: string | null; created_at: string
   lines: (Omit<PricedLine, "variant_id"> & { id: string; title: string; sku: string; options: Record<string, string> })[]
 }
+/** A numbered document about an order. A credit note takes an invoice back. */
+export type Invoice = {
+  id: string; kind: "invoice" | "credit_note"; number: string; issued_on: string; total: number; currency: string
+  tax: { name: string; rate_bps: number; net: number; amount: number } | null
+  /** True for an invoice that a credit note took back. */
+  credited: boolean
+}
+/** Prices already include this tax. 1200 is 12%. */
+export type Tax = { name: string; rate_bps: number }
+export const taxInside = (total: number, tax: Tax) => Math.round((total * tax.rate_bps) / (10_000 + tax.rate_bps))
+
 /** Draw one component per `type`. `settings` has the fields that the section type defines. */
 export type Block = { id: string; type: string; settings: Record<string, any> }
 export type Section = Block & { blocks: Block[] }
@@ -118,7 +129,17 @@ export function createStoreClient(baseUrl: string, { fetcher = fetch, headers = 
       checkPayment: (orderId: string) => call<{ order: Order }>("POST", `/orders/${id(orderId)}/check-payment`, {}).then(orderOf),
       /** Cancels an order that was not paid and opens its cart again. */
       abandon: (orderId: string) => call<{ order: Order }>("POST", `/orders/${id(orderId)}/abandon`, {}).then(orderOf),
+      /** Fails with status 404 when the store has no invoice add-on. */
+      invoices: (orderId: string) => call<{ invoices: Invoice[] }>("GET", `/orders/${id(orderId)}/invoices`).then((r) => r.invoices),
+      /** The invoice as an HTML page, to view or print. */
+      invoicePage: async (orderId: string, invoiceId: string) => {
+        const res = await fetcher(`${root}/store/orders/${id(orderId)}/invoices/${id(invoiceId)}`, { headers })
+        if (!res.ok) throw new StoreError(res.status, "not_found", "The invoice was not found")
+        return res.text()
+      },
     },
+    /** The tax that prices include, or null. Fails with status 404 when the store has no invoice add-on. */
+    tax: () => call<{ tax: Tax | null }>("GET", "/tax").then((r) => r.tax),
     /** Store-wide settings such as the name, colours and menu. Null until someone publishes them. */
     site: () => call<{ site: Section | null }>("GET", "/site").then((r) => r.site),
     pages: {

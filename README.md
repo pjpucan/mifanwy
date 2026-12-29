@@ -12,6 +12,7 @@ can call an API.
 | `packages/warehouse` | Bins, receiving and pick lists. An add-on, and an example of how to write one |
 | `packages/paymongo` | GCash, Maya, QR Ph and cards through PayMongo. Copy it to write another gateway |
 | `packages/emails` | Order emails to buyers and the shop. An add-on |
+| `packages/invoices` | Numbered invoices, credit notes and the VAT inside each sale. An add-on |
 | `packages/starter-sections` | What sellers can edit in the starter store, as data |
 | `packages/client` | A small client for storefronts. It needs only `fetch` |
 | `apps/server` | Puts the modules together and serves the API |
@@ -149,6 +150,22 @@ words: { confirmed: ({ order }) => ({ heading: `Salamat, ${order.shipping_addres
 
 To use a mail service's own API, write an `EmailSender`.
 
+## Invoices and VAT
+
+The owner sets the business details, tax rate, wording and numbering in the admin, under Invoices,
+Settings. No invoice is made until they turn invoices on there. Prices include the tax, so it never
+changes what a shopper pays. The checkout and the invoice show how much of the total it is.
+
+An invoice is made when an order ships, or at the moment the owner picks. It never changes
+afterwards. A canceled order or a refused parcel gets a credit note, and staff can correct a buyer's
+details with a credit note and a new invoice. Each month downloads as CSV or JSON.
+
+`COUNTRY=PH` starts a shop with 12% VAT and Philippine wording, and asks for the BIR permit details
+before invoices can be turned on. These are starting values, not tax advice. The BIR has to approve
+the system, and an accountant should check the settings. For another country, pass your own `Country`
+to `invoices` in `apps/server/src/config.ts`. Sending invoices to a tax office, VAT-exempt products
+and discounts for seniors and people with disabilities are not built.
+
 ## Write an add-on
 
 An add-on is a `CommerceModule` with a name and, if needed, its own tables, services,
@@ -165,7 +182,7 @@ TEST_DATABASE_URL=postgres://localhost:5432/commerce_test pnpm test   # erases t
 
 ## Not built yet
 
-Tax, discount codes, shopper accounts, partial shipments, returns,
+Discount codes, shopper accounts, partial shipments, returns,
 courier booking, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
 logins, and many shops on one installation. The packages run as TypeScript source and are not
 on npm.

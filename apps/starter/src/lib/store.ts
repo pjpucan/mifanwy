@@ -22,6 +22,9 @@ export const getPage = cache((slug: string, preview?: string) => store.pages.get
 export const getProduct = cache((handle: string) => store.products.get(handle).catch(missing))
 export const getProducts = cache(() => store.products.list())
 export const getOrder = cache((id: string) => store.orders.get(id).catch(missing))
+/** Both stay empty in a store without the invoice add-on. */
+export const getTax = cache(() => store.tax().catch(missing))
+export const getInvoices = async (orderId: string) => (await store.orders.invoices(orderId).catch(missing)) ?? []
 
 const CART = "cart"
 /** The shopper's open cart, or null. An ordered cart counts as gone. */

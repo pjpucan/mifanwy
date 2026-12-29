@@ -1,6 +1,7 @@
 import { cashOnDelivery, diskStorage, type PaymentProvider, testPayments } from "@openstall/commerce"
 import type { CommerceModule } from "@openstall/framework"
 import { orderEmails, smtp } from "@openstall/emails"
+import { invoices } from "@openstall/invoices"
 import { payMongo, payMongoMethods } from "@openstall/paymongo"
 import { starterSections } from "@openstall/starter-sections"
 import { warehouse } from "@openstall/warehouse"
@@ -28,6 +29,8 @@ const Env = z.object({
   SHOP_EMAIL: z.email().optional(),
   ADMIN_URL: z.url().optional(),
   LOCALE: z.string().default("en"),
+  /** Two letters. Fills in the usual invoice rules of a country the invoice add-on knows. */
+  COUNTRY: z.string().length(2).toUpperCase().optional(),
   SECURE_COOKIES: z.enum(["true", "false"]).default("true"),
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
   UNPAID_ORDER_MINUTES: z.coerce.number().int().min(10).default(60),
@@ -48,6 +51,7 @@ const storefrontUrl = env.STOREFRONT_URL ? new URL(env.STOREFRONT_URL).origin : 
 export const modules: CommerceModule[] = [
   starterSections(),
   warehouse(),
+  invoices({ currency: env.CURRENCY, locale: env.LOCALE, country: env.COUNTRY }),
   ...(env.SMTP_URL
     ? [orderEmails({
         sender: smtp({ url: env.SMTP_URL, from: env.EMAIL_FROM! }), shopEmail: env.SHOP_EMAIL,

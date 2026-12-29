@@ -1,5 +1,5 @@
 "use client"
-import { type Cart, type CheckoutOptions, formatMoney } from "@openstall/client"
+import { type Cart, type CheckoutOptions, formatMoney, type Tax, taxInside } from "@openstall/client"
 import { type ReactNode, useId, useState, useTransition } from "react"
 import { countries, locale } from "../../../config.ts"
 import { placeOrder } from "../../../lib/actions.ts"
@@ -22,7 +22,7 @@ const Choice = ({ children, ...rest }: { children: ReactNode; name: string; valu
   </label>
 )
 
-export function CheckoutForm({ cart, options }: { cart: Cart; options: CheckoutOptions }) {
+export function CheckoutForm({ cart, options, tax }: { cart: Cart; options: CheckoutOptions; tax: Tax | null }) {
   const [shippingId, setShippingId] = useState(options.shipping[0]?.id)
   const [error, setError] = useState<string>()
   const [busy, start] = useTransition()
@@ -75,6 +75,7 @@ export function CheckoutForm({ cart, options }: { cart: Cart; options: CheckoutO
         <dl className="space-y-1 border-t border-line pt-3">
           <div className="flex justify-between"><dt>Delivery</dt><dd>{shipping?.amount ? money(shipping.amount) : "Free"}</dd></div>
           <div className="flex justify-between text-lg font-semibold"><dt>Total</dt><dd>{money(total)}</dd></div>
+          {tax && <div className="flex justify-between text-soft"><dt>{tax.name} included</dt><dd>{money(taxInside(total, tax))}</dd></div>}
         </dl>
         {error && <p role="alert" className="font-medium">{error}</p>}
         <button className="btn w-full" disabled={busy || !shipping || !options.payment.length}>{busy ? "Placing your order" : "Place order"}</button>
