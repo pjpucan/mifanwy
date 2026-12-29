@@ -81,11 +81,11 @@ export function Loading({ of }: { of: { isPending: boolean; error: Error | null 
 
 const tones: Record<string, string> = {
   confirmed: "bg-emerald-50 text-emerald-900", paid: "bg-emerald-50 text-emerald-900", published: "bg-emerald-50 text-emerald-900",
-  picked: "bg-emerald-50 text-emerald-900", shipped: "bg-sky-50 text-sky-900", on_terms: "bg-sky-50 text-sky-900",
+  picked: "bg-emerald-50 text-emerald-900", shipped: "bg-sky-50 text-sky-900", on_terms: "bg-sky-50 text-sky-900", on_delivery: "bg-sky-50 text-sky-900",
   unsaved: "bg-amber-50 text-amber-900", "unpublished changes": "bg-amber-50 text-amber-900",
   pending: "bg-amber-50 text-amber-900", unpaid: "bg-amber-50 text-amber-900", open: "bg-amber-50 text-amber-900",
 }
-const words: Record<string, string> = { on_terms: "invoice open", pending: "waiting for payment" }
+const words: Record<string, string> = { on_terms: "invoice open", on_delivery: "cash on delivery", returned: "came back", pending: "waiting for payment" }
 export const Status = ({ value }: { value: string }) => (
   <span className={`inline-block self-center rounded px-2 py-0.5 text-sm font-medium ${tones[value] ?? "bg-stone-100 text-stone-700"}`}>
     {words[value] ?? value}

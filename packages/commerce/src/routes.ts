@@ -5,11 +5,21 @@ import { AddLines, MAX_QUANTITY } from "./cart.ts"
 import { CreateProduct, SetPrice, UpdateProduct } from "./catalog.ts"
 import { SavePage, SaveSection, Slug } from "./content.ts"
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./images.ts"
-import { Checkout } from "./orders.ts"
+import { Checkout, type Orders } from "./orders.ts"
 import { CreateCompany, CreateVendor } from "./partners.ts"
 import { shippingOptions } from "./schema.ts"
 
 const Id = z.object({ id: z.string() })
+
+/** An order without the shop's own details. */
+function forShopper({ payments, cart_id: _c, lines, ...order }: Awaited<ReturnType<Orders["get"]>>) {
+  return {
+    ...order,
+    /** Where to finish paying. Null when there is nothing left to pay online. */
+    payment_url: order.status === "pending" ? (payments.find((p) => p.status === "pending")?.url ?? null) : null,
+    lines: lines.map(({ commission_bps: _b, ...line }) => line),
+  }
+}
 
 /** What any shopper may call. No cookies are used, so any frontend can call it. */
 export function storeRoutes(app: Router, kernel: Kernel, options: { currency: string }) {
@@ -93,7 +103,7 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
       return {
         shipping: await carts.shippingFor(cart.currency, cart.subtotal),
         payment: payments
-          .availableFor({ currency: cart.currency, payment_terms_days: cart.company?.payment_terms_days ?? null })
+          .availableFor({ currency: cart.currency, subtotal: cart.subtotal, payment_terms_days: cart.company?.payment_terms_days ?? null })
           .map(({ code, name }) => ({ code, name })),
       }
     }
@@ -103,16 +113,24 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
     { schema: { ...tag("Place the order", "checkout"), params: Id, body: Checkout } },
     async (req, reply) => {
       reply.status(201)
-      return orders.checkout(req.params.id, req.body)
+      const { order, redirect_url } = await orders.checkout(req.params.id, req.body)
+      return { order: forShopper(order), redirect_url }
     }
   )
   app.get(
     "/store/orders/:id",
     { schema: { ...tag("Get an order by its secret id", "checkout"), params: Id } },
-    async (req) => {
-      const { payments: _p, cart_id: _c, lines, ...order } = await orders.get(req.params.id)
-      return { order: { ...order, lines: lines.map(({ commission_bps: _b, ...line }) => line) } }
-    }
+    async (req) => ({ order: forShopper(await orders.get(req.params.id)) })
+  )
+  app.post(
+    "/store/orders/:id/check-payment",
+    { schema: { ...tag("Ask the gateway whether the order was paid", "checkout"), params: Id } },
+    async (req) => ({ order: forShopper(await orders.checkPayments(req.params.id)) })
+  )
+  app.post(
+    "/store/orders/:id/abandon",
+    { schema: { ...tag("Give up on paying, and get the cart back", "checkout"), params: Id } },
+    async (req) => ({ order: forShopper(await orders.abandon(req.params.id)) })
   )
 
   app.get(
@@ -257,7 +275,12 @@ export function adminRoutes(app: Router, kernel: Kernel, options: { currency: st
     { ...ordersOnly, schema: { ...tag("Mark as shipped", "orders"), params: Id, body: z.object({ tracking: z.string().trim().max(100).nullable().default(null) }) } },
     async (req) => ({ order: await orders.ship(req.params.id, req.body.tracking) })
   )
-  app.post("/admin/orders/:id/invoice-paid", { ...ordersOnly, schema: { ...tag("Record an invoice payment", "orders"), params: Id } }, async (req) => ({ order: await orders.markInvoicePaid(req.params.id) }))
+  app.post("/admin/orders/:id/paid", { ...ordersOnly, schema: { ...tag("Record a paid invoice or collected cash", "orders"), params: Id } }, async (req) => ({ order: await orders.markPaid(req.params.id) }))
+  app.post(
+    "/admin/orders/:id/returned",
+    { ...ordersOnly, schema: { ...tag("Record a refused cash parcel", "orders"), params: Id, body: z.object({ restock: z.boolean() }) } },
+    async (req) => ({ order: await orders.markReturned(req.params.id, req.body.restock) })
+  )
 
   const partnersOnly = { onRequest: auth.require("partners") }
   app.get("/admin/price-groups", { ...partnersOnly, schema: tag("List price groups", "B2B") }, async () => ({ price_groups: await partners.listPriceGroups() }))

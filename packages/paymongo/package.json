@@ -1,0 +1,6 @@
+{
+  "name": "@openstall/paymongo", "version": "0.1.0", "type": "module", "license": "MIT",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "@openstall/framework": "workspace:*", "@openstall/commerce": "workspace:*" }
+}

@@ -46,8 +46,10 @@ export type CheckoutInput = {
 }
 export type Order = {
   id: string; number: number; email: string | null; currency: string
-  status: "pending" | "confirmed" | "shipped" | "canceled"
-  payment_status: "unpaid" | "on_terms" | "paid" | "refunded"
+  status: "pending" | "confirmed" | "shipped" | "canceled" | "returned"
+  payment_status: "unpaid" | "on_terms" | "on_delivery" | "paid" | "refunded"
+  /** Where to finish paying, while the order waits for it. */
+  payment_url: string | null
   subtotal: number; shipping: number; total: number; shipping_name: string | null; shipping_address: Address | null
   tracking: string | null; due_at: string | null; created_at: string
   lines: (Omit<PricedLine, "variant_id"> & { id: string; title: string; sku: string; options: Record<string, string> })[]
@@ -89,6 +91,7 @@ export function createStoreClient(baseUrl: string, { fetcher = fetch, headers = 
   }
   const id = encodeURIComponent
   const cartOf = (r: { cart: Cart }) => r.cart
+  const orderOf = (r: { order: Order }) => r.order
 
   return {
     products: {
@@ -109,7 +112,13 @@ export function createStoreClient(baseUrl: string, { fetcher = fetch, headers = 
       checkout: (cartId: string, input: CheckoutInput) =>
         call<{ order: Order; redirect_url: string | null }>("POST", `/carts/${id(cartId)}/checkout`, input),
     },
-    orders: { get: (orderId: string) => call<{ order: Order }>("GET", `/orders/${id(orderId)}`).then((r) => r.order) },
+    orders: {
+      get: (orderId: string) => call<{ order: Order }>("GET", `/orders/${id(orderId)}`).then(orderOf),
+      /** Asks the gateway. Call it when a shopper returns from a payment page. */
+      checkPayment: (orderId: string) => call<{ order: Order }>("POST", `/orders/${id(orderId)}/check-payment`, {}).then(orderOf),
+      /** Cancels an order that was not paid and opens its cart again. */
+      abandon: (orderId: string) => call<{ order: Order }>("POST", `/orders/${id(orderId)}/abandon`, {}).then(orderOf),
+    },
     /** Store-wide settings such as the name, colours and menu. Null until someone publishes them. */
     site: () => call<{ site: Section | null }>("GET", "/site").then((r) => r.site),
     pages: {

@@ -31,6 +31,7 @@ export function OrderDetail({ id }: { id: string }) {
   const send = useSend()
   const [tracking, setTracking] = useState("")
   const [asking, setAsking] = useState(false)
+  const [restock, setRestock] = useState(true)
   const o = found.data?.order
   if (!o) return <Page title="Order" back={["orders", "orders"]}><Loading of={found} /></Page>
   const a = o.shipping_address
@@ -75,14 +76,27 @@ export function OrderDetail({ id }: { id: string }) {
           <p className="mt-2 text-soft">Sold through {o.channel}{o.external_reference && `, order ${o.external_reference}`}</p>
           {o.tracking && <p className="mt-2">Tracking: {o.tracking}</p>}
         </section>
-        {(o.status === "confirmed" || o.status === "pending" || o.payment_status === "on_terms") && o.status !== "canceled" && (
+        {(o.status === "confirmed" || o.status === "pending" || o.payment_status === "on_terms" || o.payment_status === "on_delivery") && o.status !== "canceled" && (
           <section className="card space-y-3 p-4">
             <h2 className="font-semibold">Next step</h2>
             {o.payment_status === "on_terms" && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p>Invoice due {new Date(o.due_at).toLocaleDateString()}</p>
-                <button className="btn-quiet" disabled={send.isPending} onClick={() => act("invoice-paid")}>Invoice was paid</button>
+                <button className="btn-quiet" disabled={send.isPending} onClick={() => act("paid")}>Invoice was paid</button>
               </div>
+            )}
+            {o.payment_status === "on_delivery" && o.status === "confirmed" && <p>The courier collects {money(o.total, o.currency)} in cash.</p>}
+            {o.payment_status === "on_delivery" && o.status === "shipped" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p>Did the courier hand over {money(o.total, o.currency)}?</p>
+                  <button className="btn" disabled={send.isPending} onClick={() => act("paid")}>Cash received</button>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                  <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-brand" checked={restock} onChange={(e) => setRestock(e.target.checked)} /> Put the items back in stock</label>
+                  <button className="btn-quiet" disabled={send.isPending} onClick={() => act("returned", { restock })}>Buyer refused, parcel is back</button>
+                </div>
+              </>
             )}
             {o.status === "confirmed" && (
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); act("ship", { tracking: tracking || null }) }}>

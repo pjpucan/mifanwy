@@ -60,6 +60,19 @@ export class Inventory {
     }
   }
 
+  /** Puts units that came back on sale at one location. */
+  async add(tx: Db, locationId: string, lines: { variant_id: string | null; quantity: number }[]) {
+    // A deleted variant has no stock to return to. The fixed order avoids deadlocks.
+    const known = lines.flatMap((l) => (l.variant_id ? [{ variant_id: l.variant_id, quantity: l.quantity }] : []))
+    known.sort((a, b) => (a.variant_id < b.variant_id ? -1 : 1))
+    for (const { variant_id, quantity } of known) {
+      await tx
+        .insert(stock)
+        .values({ variant_id, location_id: locationId, stocked: quantity })
+        .onConflictDoUpdate({ target: [stock.variant_id, stock.location_id], set: { stocked: sql`${stock.stocked} + ${quantity}` } })
+    }
+  }
+
   /** Ends an order's holds: `ship` takes the units out of stock, `release` gives them back. */
   async settle(tx: Db, orderId: string, how: "ship" | "release") {
     const held = await tx

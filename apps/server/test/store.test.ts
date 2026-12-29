@@ -214,7 +214,7 @@ describe("B2B and vendors", () => {
     expect(body.order).toMatchObject({ status: "confirmed", payment_status: "on_terms" })
     const days = (Date.parse(body.order.due_at) - Date.now()) / 864e5
     expect(days).toBeGreaterThan(29.9)
-    expect((await s.admin("POST", `/orders/${body.order.id}/invoice-paid`)).body.order.payment_status).toBe("paid")
+    expect((await s.admin("POST", `/orders/${body.order.id}/paid`)).body.order.payment_status).toBe("paid")
   })
 
   it("does not show the wholesale price to shoppers", async () => {

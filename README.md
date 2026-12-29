@@ -10,6 +10,7 @@ can call an API.
 | `packages/framework` | The kernel: modules, database, events, workflows that undo themselves |
 | `packages/commerce` | Products, prices, stock, carts, checkout, orders, B2B, vendors, pages, images, staff |
 | `packages/warehouse` | Bins, receiving and pick lists. An add-on, and an example of how to write one |
+| `packages/paymongo` | GCash, Maya, QR Ph and cards through PayMongo. Copy it to write another gateway |
 | `packages/starter-sections` | What sellers can edit in the starter store, as data |
 | `packages/client` | A small client for storefronts. It needs only `fetch` |
 | `apps/server` | Puts the modules together and serves the API |
@@ -104,14 +105,31 @@ marketplace connections themselves are not built yet.
 - Set a long random `STOREFRONT_KEY` in both `.env` files. Without it, all shoppers together
   share one rate limit, because the store's server makes their calls.
 - Set `ADMIN_ORIGINS` and `NEXT_PUBLIC_API_URL` in the store before you build it.
+- Remove `TEST_PAYMENTS`, and set the live PayMongo keys.
 - Back up the database and the image folder. To keep images elsewhere, write an `ImageStorage`.
 
-## Add a payment gateway
+## Take payments
 
-Write a `PaymentProvider` (`packages/commerce/src/payments.ts`) and list it in
-`apps/server/src/config.ts`. Return `pending` with a `redirect_url`, and confirm the payment
-in `webhook`, which must check the gateway's signature. Its address is
-`/webhooks/payments/<code>`. An order nobody pays for is canceled after an hour.
+**Cash on delivery** is on when `CASH_ON_DELIVERY=true`. The order is confirmed at once, so it
+can be packed. After shipping, staff press "Cash received", or "Buyer refused, parcel is back".
+`CASH_ON_DELIVERY_LIMIT` hides it on expensive carts.
+
+**PayMongo** takes GCash, Maya, QR Ph and cards on its own page:
+
+1. Put your `sk_test_` key in `PAYMONGO_SECRET_KEY`, and restart. Test payments work from here,
+   also on your own computer, because the store asks PayMongo when the shopper returns.
+2. Once the server has a public address, add a webhook in the PayMongo dashboard for the event
+   `checkout_session.payment.paid`, with the address `https://<your server>/webhooks/payments/paymongo`.
+   Put its secret in `PAYMONGO_WEBHOOK_SECRET`. This catches shoppers who pay and close the tab.
+3. To go live, swap both for the `sk_live_` key and the live webhook's secret.
+
+PayMongo's payment pages never close by themselves. The server closes the page of an order that
+nobody paid for within `UNPAID_ORDER_MINUTES` (an hour unless you change it), then frees the stock.
+Canceling a paid order refunds it.
+
+**Another gateway:** write a `PaymentProvider` (`packages/commerce/src/payments.ts`) and list it in
+`apps/server/src/config.ts`. Return `pending` with a `redirect_url`, and confirm the payment in
+`webhook`, which must check the gateway's signature. Its address is `/webhooks/payments/<code>`.
 
 ## Write an add-on
 
@@ -128,7 +146,7 @@ TEST_DATABASE_URL=postgres://localhost:5432/commerce_test pnpm test   # erases t
 
 ## Not built yet
 
-Real payment gateways, tax, discount codes, shopper accounts, partial shipments, returns,
+Tax, discount codes, shopper accounts, partial shipments, returns,
 courier booking, emails, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
 logins, and many shops on one installation. The packages run as TypeScript source and are not
 on npm.

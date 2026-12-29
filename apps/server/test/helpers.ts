@@ -31,7 +31,7 @@ export function fakeGateway() {
 }
 
 /** Starts the whole API on an empty database. TEST_DATABASE_URL must point at one that can be wiped. */
-export async function startTestStore(extra: CommerceModule[] = []) {
+export async function startTestStore(extra: CommerceModule[] = [], { currency = "usd", payments = [] as PaymentProvider[] } = {}) {
   const url = process.env.TEST_DATABASE_URL
   if (!url || !new URL(url).pathname.includes("test")) {
     throw new Error('Set TEST_DATABASE_URL to a database with "test" in its name. The tests erase it.')
@@ -47,7 +47,7 @@ export async function startTestStore(extra: CommerceModule[] = []) {
     async read(name) { return files.get(name) ?? null },
   }
   const { app, kernel } = await createApp(db, {
-    currency: "usd", payments: [testPayments, gateway.provider], modules: [starterSections(), warehouse(), ...extra],
+    currency, payments: [testPayments, gateway.provider, ...payments], modules: [starterSections(), warehouse(), ...extra],
     images, storefrontUrl: "http://shop.test",
     storefrontOrigins: ["http://shop.test"], secureCookies: false,
   })
@@ -72,7 +72,7 @@ export async function startTestStore(extra: CommerceModule[] = []) {
 
   async function product(handle: string, stock = 10, price = 2000) {
     const { body } = await admin("POST", "/products", {
-      handle, title: handle, status: "published", sku_prefix: handle.toUpperCase(), currency: "usd", price, stock,
+      handle, title: handle, status: "published", sku_prefix: handle.toUpperCase(), currency, price, stock,
       options: [
         { name: "Colour", values: [{ value: "Black", swatch: "#111111" }, { value: "White" }] },
         { name: "Size", values: [{ value: "S" }, { value: "M" }] },

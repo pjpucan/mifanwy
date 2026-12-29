@@ -97,6 +97,7 @@ CREATE TABLE "payment" (
 	"reference" text NOT NULL,
 	"amount" integer NOT NULL,
 	"status" text NOT NULL,
+	"url" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

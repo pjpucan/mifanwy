@@ -1,7 +1,7 @@
 import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWorkflow } from "@openstall/framework"
 import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
 import { z } from "zod"
-import type { PaymentResult } from "./payments.ts"
+import type { PaymentResult, WebhookResult } from "./payments.ts"
 import { carts, channels, orderLines, orders, payments, vendors } from "./schema.ts"
 
 export const Address = z.object({
@@ -33,6 +33,8 @@ declare module "@openstall/framework" {
     "order.confirmed": { order_id: string }
     "order.canceled": { order_id: string }
     "order.shipped": { order_id: string }
+    /** A cash parcel came back unpaid. */
+    "order.returned": { order_id: string }
     /** Money arrived for an order that was already canceled. It needs a refund. */
     "payment.after_cancel": { order_id: string }
   }
@@ -62,7 +64,7 @@ export class Orders {
             const cart = await services.carts.get(cartId, tx)
             services.carts.requireLines(cart.lines)
             state.terms = cart.company?.payment_terms_days ?? null
-            const allowed = services.payments.availableFor({ currency: cart.currency, payment_terms_days: state.terms })
+            const allowed = services.payments.availableFor({ currency: cart.currency, subtotal: cart.subtotal, payment_terms_days: state.terms })
             if (!allowed.includes(provider)) {
               throw new CommerceError("unknown_payment_method", "That payment method is not available")
             }
@@ -112,7 +114,7 @@ export class Orders {
           const order = state.order!
           state.payment = await provider.start({
             idempotency_key: order.id, order_id: order.id, order_number: order.number, amount: order.total,
-            currency: order.currency, email: input.email, payment_terms_days: state.terms, return_url: input.return_url,
+            currency: order.currency, email: input.email, phone: input.shipping_address.phone, payment_terms_days: state.terms, return_url: input.return_url,
           })
         },
         undo: () => {
@@ -123,11 +125,11 @@ export class Orders {
       {
         name: "record the payment",
         run: async () => {
-          const { reference, status } = state.payment!
+          const { reference, status, redirect_url } = state.payment!
           const order = state.order!
           await db.transaction(async (tx) => {
             await tx.insert(payments).values({
-              id: newId("pay"), order_id: order.id, provider: provider.code, reference, amount: order.total, status,
+              id: newId("pay"), order_id: order.id, provider: provider.code, reference, amount: order.total, status, url: redirect_url,
             })
             if (status !== "pending") await this.#confirm(tx, order.id, status, state.terms)
           })
@@ -137,7 +139,7 @@ export class Orders {
     return { order: await this.get(state.order!.id), redirect_url: state.payment!.redirect_url ?? null }
   }
 
-  async #confirm(tx: Db, orderId: string, payment: "paid" | "on_terms", terms: number | null) {
+  async #confirm(tx: Db, orderId: string, payment: "paid" | "on_terms" | "on_delivery", terms: number | null) {
     const [order] = await tx
       .update(orders)
       .set({
@@ -168,7 +170,46 @@ export class Orders {
     const provider = this.#kernel.services.payments.get(providerCode)
     if (!provider.webhook) throw notFound("Webhook")
     const result = await provider.webhook(rawBody, headers)
-    if (!result) return
+    if (result) await this.#record(providerCode, result)
+  }
+
+  /** Asks the gateway about payments that still wait, and records the answer. */
+  async checkPayments(orderId: string) {
+    for (const payment of (await this.get(orderId)).payments) {
+      if (payment.status !== "pending") continue
+      const result = await this.#kernel.services.payments.get(payment.provider).check?.(payment.reference)
+      if (result) await this.#record(payment.provider, result)
+    }
+    return this.get(orderId)
+  }
+
+  /** The shopper gives up on paying. The cart opens again, so another way to pay can be chosen. */
+  async abandon(orderId: string) {
+    const order = await this.checkPayments(orderId)
+    if (order.status === "canceled") return order
+    if (order.status !== "pending") throw conflict("already_confirmed", "This order is already confirmed")
+    try {
+      await this.#closePayments(order.payments)
+    } catch (error) {
+      console.error(`Could not close the payment of order ${orderId}:`, error)
+      throw conflict("payment_in_progress", "A payment for this order is still in progress. Try again in a few minutes.")
+    }
+    // Locked and checked again, because the shopper may have paid a moment ago.
+    await this.#kernel.db.transaction(async (tx) => {
+      const { status } = await this.#lock(tx, orderId)
+      if (status !== "pending" && status !== "canceled") throw conflict("already_confirmed", "This order is already confirmed")
+      await this.#cancel(tx, orderId)
+    })
+    return this.cancel(orderId)
+  }
+
+  async #closePayments(list: { provider: string; reference: string; status: string }[]) {
+    for (const p of list) {
+      if (p.status === "pending") await this.#kernel.services.payments.get(p.provider).cancel(p.reference)
+    }
+  }
+
+  async #record(providerCode: string, result: NonNullable<WebhookResult>) {
     await this.#kernel.db.transaction(async (tx) => {
       const [found] = await tx
         .select({ order_id: payments.order_id })
@@ -216,7 +257,7 @@ export class Orders {
     for (const payment of (await this.get(orderId)).payments) {
       const provider = services.payments.get(payment.provider)
       if (payment.status === "paid") await provider.refund(payment.reference, payment.amount)
-      else if (payment.status === "pending" || payment.status === "on_terms") await provider.cancel(payment.reference)
+      else if (payment.status === "pending" || payment.status === "on_terms" || payment.status === "on_delivery") await provider.cancel(payment.reference)
       else continue
       const refunded = payment.status === "paid"
       await db.transaction(async (tx) => {
@@ -245,18 +286,45 @@ export class Orders {
     return this.get(orderId)
   }
 
-  /** Records that an invoice was paid outside a gateway, such as by bank transfer. */
-  async markInvoicePaid(orderId: string) {
+  /** Records money that came outside a gateway: an invoice paid by bank, or cash from a courier. */
+  async markPaid(orderId: string) {
     await this.#kernel.db.transaction(async (tx) => {
       const order = await this.#lock(tx, orderId)
-      if (order.payment_status !== "on_terms" || order.status === "canceled") {
-        throw conflict("not_on_terms", "This order has no open invoice")
+      const open = order.payment_status
+      if ((open !== "on_terms" && open !== "on_delivery") || order.status === "canceled" || order.status === "returned") {
+        throw conflict("nothing_to_collect", "This order has no open invoice or cash to collect")
+      }
+      if (open === "on_delivery" && order.status !== "shipped") {
+        throw conflict("not_shipped", "Mark the order as shipped before you record its cash")
       }
       await tx.update(orders).set({ payment_status: "paid" }).where(eq(orders.id, orderId))
       await tx
         .update(payments)
         .set({ status: "paid" })
-        .where(and(eq(payments.order_id, orderId), eq(payments.status, "on_terms")))
+        .where(and(eq(payments.order_id, orderId), eq(payments.status, open)))
+    })
+    return this.get(orderId)
+  }
+
+  /** The buyer refused a cash parcel and it came back. `restock` puts the units on sale again. */
+  async markReturned(orderId: string, restock: boolean) {
+    const { db, services } = this.#kernel
+    await db.transaction(async (tx) => {
+      const order = await this.#lock(tx, orderId)
+      if (order.status !== "shipped" || order.payment_status !== "on_delivery") {
+        throw conflict("cannot_return", "Only a shipped cash order that was not paid can come back this way")
+      }
+      await tx.update(orders).set({ status: "returned", payment_status: "unpaid" }).where(eq(orders.id, orderId))
+      await tx
+        .update(payments)
+        .set({ status: "failed" })
+        .where(and(eq(payments.order_id, orderId), eq(payments.status, "on_delivery")))
+      if (restock) {
+        const lines = await tx.select().from(orderLines).where(eq(orderLines.order_id, orderId))
+        const { id } = await services.catalog.defaultLocation(tx)
+        await services.inventory.add(tx, id, lines)
+      }
+      await this.#kernel.emit(tx, "order.returned", { order_id: orderId })
     })
     return this.get(orderId)
   }
@@ -264,13 +332,23 @@ export class Orders {
   /** Cancels orders nobody paid for, so their stock can be sold. */
   async expireUnpaid(olderThanMinutes: number) {
     const stale = await this.#kernel.db
-      .select({ id: orders.id })
+      .select({ id: orders.id, old: sql<boolean>`${orders.created_at} < now() - interval '1 day'` })
       .from(orders)
       .where(
         and(eq(orders.status, "pending"), lt(orders.created_at, sql`now() - make_interval(mins => ${olderThanMinutes})`))
       )
       .limit(100)
-    for (const { id } of stale) {
+    for (const { id, old } of stale) {
+      try {
+        const { status, payments } = await this.checkPayments(id)
+        if (status !== "pending") continue
+        // Close the payment page first, so nobody pays for an order that just ended.
+        await this.#closePayments(payments)
+      } catch (error) {
+        console.error(`Could not close the payment of order ${id}:`, error)
+        // It is tried again later, but stock is not held for more than a day.
+        if (!old) continue
+      }
       await this.cancel(id).catch((error) => console.error(`Could not expire order ${id}:`, error))
     }
     return stale.length

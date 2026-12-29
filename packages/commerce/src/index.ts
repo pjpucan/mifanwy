@@ -66,7 +66,7 @@ export * as schema from "./schema.ts"
 export { diskStorage }
 export type { ImageStorage }
 export type * from "./sections.ts"
-export { invoiceTerms, testPayments } from "./payments.ts"
-export type { PaymentProvider, PaymentRequest, PaymentResult, WebhookResult } from "./payments.ts"
+export { cashOnDelivery, invoiceTerms, testPayments } from "./payments.ts"
+export type { PayingCart, PaymentProvider, PaymentRequest, PaymentResult, WebhookResult } from "./payments.ts"
 export type { Customizer, CustomizationPrice } from "./pricing.ts"
 export type { Permission, Role } from "./auth.ts"

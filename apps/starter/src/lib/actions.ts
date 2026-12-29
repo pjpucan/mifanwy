@@ -58,3 +58,14 @@ export async function placeOrder(expectedTotal: number, form: FormData): Promise
   }
   redirect(next)
 }
+
+/** The shopper wants another way to pay. Their cart opens again. */
+export async function payAnotherWay(orderId: string): Promise<Result> {
+  try {
+    await store.orders.abandon(orderId)
+  } catch (error) {
+    revalidatePath(`/orders/${orderId}`)
+    return problem(error)
+  }
+  redirect("/checkout")
+}

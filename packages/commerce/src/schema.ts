@@ -182,8 +182,9 @@ export const orders = pgTable(
     channel_id: text().notNull().references(() => channels.id),
     /** The order's number on the marketplace it came from. */
     external_reference: text(),
-    status: text({ enum: ["pending", "confirmed", "shipped", "canceled"] }).notNull().default("pending"),
-    payment_status: text({ enum: ["unpaid", "on_terms", "paid", "refunded"] }).notNull().default("unpaid"),
+    /** `returned` is a cash parcel that came back unpaid. */
+    status: text({ enum: ["pending", "confirmed", "shipped", "canceled", "returned"] }).notNull().default("pending"),
+    payment_status: text({ enum: ["unpaid", "on_terms", "on_delivery", "paid", "refunded"] }).notNull().default("unpaid"),
     /** Counter sales may have no email, address or delivery. */
     email: text(),
     company_id: text().references(() => companies.id),
@@ -249,7 +250,9 @@ export const payments = pgTable(
     /** The gateway's own id for this payment. */
     reference: text().notNull(),
     amount: integer().notNull(),
-    status: text({ enum: ["pending", "paid", "on_terms", "failed", "refunded"] }).notNull(),
+    status: text({ enum: ["pending", "paid", "on_terms", "on_delivery", "failed", "refunded"] }).notNull(),
+    /** The gateway's page for this payment, so a shopper can go back to it. */
+    url: text(),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("payment_reference").on(t.provider, t.reference), index("payment_order").on(t.order_id)]
