@@ -1,4 +1,4 @@
-import type { Field as FieldType, Fields } from "@commerce/commerce/sections"
+import type { Field as FieldType, Fields } from "@openstall/commerce/sections"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Field, UploadButton } from "../lib.tsx"

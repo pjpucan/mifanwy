@@ -1,6 +1,6 @@
 /** Makes the tables, the first owner and, with --sample, a few things to try. Safe to run again. */
-import { schema } from "@commerce/commerce"
-import { connect, newId } from "@commerce/framework"
+import { schema } from "@openstall/commerce"
+import { connect, newId } from "@openstall/framework"
 import { sql } from "drizzle-orm"
 import { parseArgs } from "node:util"
 import { createApp } from "./app.ts"

@@ -1,4 +1,4 @@
-import type { SiteData } from "@commerce/starter-sections"
+import type { SiteData } from "@openstall/starter-sections"
 import type { CSSProperties } from "react"
 
 /** Black or white, whichever is easier to read on this colour. */

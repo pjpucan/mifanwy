@@ -1,5 +1,5 @@
 import type {} from "@fastify/cookie"
-import { CommerceError, type Kernel, newId } from "@commerce/framework"
+import { CommerceError, type Kernel, newId } from "@openstall/framework"
 import { and, eq, gt, lt, sql } from "drizzle-orm"
 import type { FastifyRequest } from "fastify"
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto"

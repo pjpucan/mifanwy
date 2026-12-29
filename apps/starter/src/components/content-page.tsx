@@ -1,4 +1,4 @@
-import type { Page } from "@commerce/client"
+import type { Page } from "@openstall/client"
 import { getProducts } from "../lib/store.ts"
 import { needsProducts, Sections } from "../sections/index.tsx"
 

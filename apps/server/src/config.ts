@@ -1,7 +1,7 @@
-import { diskStorage, type PaymentProvider, testPayments } from "@commerce/commerce"
-import type { CommerceModule } from "@commerce/framework"
-import { starterSections } from "@commerce/starter-sections"
-import { warehouse } from "@commerce/warehouse"
+import { diskStorage, type PaymentProvider, testPayments } from "@openstall/commerce"
+import type { CommerceModule } from "@openstall/framework"
+import { starterSections } from "@openstall/starter-sections"
+import { warehouse } from "@openstall/warehouse"
 import { z } from "zod"
 
 const Env = z.object({

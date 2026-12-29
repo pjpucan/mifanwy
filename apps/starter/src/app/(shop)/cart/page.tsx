@@ -1,4 +1,4 @@
-import { formatMoney } from "@commerce/client"
+import { formatMoney } from "@openstall/client"
 import Link from "next/link"
 import { Picture } from "../../../components/product-card.tsx"
 import { locale } from "../../../config.ts"

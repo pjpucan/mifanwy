@@ -1,4 +1,4 @@
-import { CommerceError } from "@commerce/framework"
+import { CommerceError } from "@openstall/framework"
 
 export type PaymentRequest = {
   /** Stays the same if a request is repeated. Pass it to the gateway to avoid double charges. */

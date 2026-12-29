@@ -1,5 +1,5 @@
-import { schema } from "@commerce/commerce"
-import { CommerceError, conflict, type Db, type Kernel, newId, notFound } from "@commerce/framework"
+import { schema } from "@openstall/commerce"
+import { CommerceError, conflict, type Db, type Kernel, newId, notFound } from "@openstall/framework"
 import { and, asc, desc, eq, inArray, notExists, sql } from "drizzle-orm"
 import { bins, binStock, pickLines, pickLists } from "./schema.ts"
 

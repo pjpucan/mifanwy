@@ -1,5 +1,5 @@
-import { type Customizer, schema } from "@commerce/commerce"
-import type { CommerceModule } from "@commerce/framework"
+import { type Customizer, schema } from "@openstall/commerce"
+import type { CommerceModule } from "@openstall/framework"
 import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { startTestStore, type TestStore } from "./helpers.ts"

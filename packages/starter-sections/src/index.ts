@@ -2,9 +2,9 @@
  * The sections of the starter store, as data. Their components are in
  * `apps/starter/src/sections`. To add one: define it here, then draw it there.
  */
-import type {} from "@commerce/commerce"
-import type { BlockType, Field, SectionOf, SectionType } from "@commerce/commerce/sections"
-import type { CommerceModule } from "@commerce/framework"
+import type {} from "@openstall/commerce"
+import type { BlockType, Field, SectionOf, SectionType } from "@openstall/commerce/sections"
+import type { CommerceModule } from "@openstall/framework"
 
 const background = {
   type: "choice", label: "Background",

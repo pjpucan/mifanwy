@@ -1,5 +1,5 @@
 "use client"
-import { formatMoney, type Product } from "@commerce/client"
+import { formatMoney, type Product } from "@openstall/client"
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { locale } from "../../../../config.ts"

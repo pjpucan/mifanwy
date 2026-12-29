@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import { type Connection, type Db, runMigrations } from "./db.ts"
 import { events } from "./schema.ts"
 
-/** Modules add their services here with `declare module "@commerce/framework"`. */
+/** Modules add their services here with `declare module "@openstall/framework"`. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Services {}
 

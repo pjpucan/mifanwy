@@ -1,4 +1,4 @@
-import type { CommerceModule } from "@commerce/framework"
+import type { CommerceModule } from "@openstall/framework"
 import { fileURLToPath } from "node:url"
 import { Auth } from "./auth.ts"
 import { Carts } from "./cart.ts"
@@ -12,7 +12,7 @@ import { invoiceTerms, type PaymentProvider, PaymentProviders } from "./payments
 import { Pricing } from "./pricing.ts"
 import { adminRoutes, storeRoutes } from "./routes.ts"
 
-declare module "@commerce/framework" {
+declare module "@openstall/framework" {
   interface Services {
     auth: Auth
     catalog: Catalog

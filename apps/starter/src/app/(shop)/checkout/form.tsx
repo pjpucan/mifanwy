@@ -1,5 +1,5 @@
 "use client"
-import { type Cart, type CheckoutOptions, formatMoney } from "@commerce/client"
+import { type Cart, type CheckoutOptions, formatMoney } from "@openstall/client"
 import { type ReactNode, useId, useState, useTransition } from "react"
 import { countries, locale } from "../../../config.ts"
 import { placeOrder } from "../../../lib/actions.ts"

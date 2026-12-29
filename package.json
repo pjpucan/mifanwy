@@ -1,16 +1,16 @@
 {
-  "name": "commerce-framework",
+  "name": "openstall",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.1",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "setup": "pnpm --filter @commerce/server run setup",
+    "setup": "pnpm --filter @openstall/server run setup",
     "dev": "pnpm -r --parallel run dev",
-    "start": "pnpm --filter @commerce/server --filter @commerce/starter --parallel run start",
-    "dev:server": "pnpm --filter @commerce/server run dev",
+    "start": "pnpm --filter @openstall/server --filter @openstall/starter --parallel run start",
+    "dev:server": "pnpm --filter @openstall/server run dev",
     "test": "vitest run",
-    "build": "pnpm --filter @commerce/admin --filter @commerce/starter run build",
+    "build": "pnpm --filter @openstall/admin --filter @openstall/starter run build",
     "typecheck": "pnpm -r run typecheck",
     "migrations": "pnpm -r run migrations"
   },

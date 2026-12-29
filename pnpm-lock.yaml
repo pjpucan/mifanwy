@@ -26,9 +26,6 @@ importers:
 
   apps/admin:
     dependencies:
-      '@commerce/commerce':
-        specifier: workspace:*
-        version: link:../../packages/commerce
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -41,6 +38,9 @@ importers:
       '@fontsource-variable/instrument-sans':
         specifier: ^5.0.0
         version: 5.3.1
+      '@openstall/commerce':
+        specifier: workspace:*
+        version: link:../../packages/commerce
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -72,18 +72,6 @@ importers:
 
   apps/server:
     dependencies:
-      '@commerce/commerce':
-        specifier: workspace:*
-        version: link:../../packages/commerce
-      '@commerce/framework':
-        specifier: workspace:*
-        version: link:../../packages/framework
-      '@commerce/starter-sections':
-        specifier: workspace:*
-        version: link:../../packages/starter-sections
-      '@commerce/warehouse':
-        specifier: workspace:*
-        version: link:../../packages/warehouse
       '@fastify/cookie':
         specifier: ^11.1.6
         version: 11.1.6
@@ -99,6 +87,18 @@ importers:
       '@fastify/swagger':
         specifier: ^9.10.0
         version: 9.10.0
+      '@openstall/commerce':
+        specifier: workspace:*
+        version: link:../../packages/commerce
+      '@openstall/framework':
+        specifier: workspace:*
+        version: link:../../packages/framework
+      '@openstall/starter-sections':
+        specifier: workspace:*
+        version: link:../../packages/starter-sections
+      '@openstall/warehouse':
+        specifier: workspace:*
+        version: link:../../packages/warehouse
       '@scalar/fastify-api-reference':
         specifier: ^1.89.0
         version: 1.89.0
@@ -117,15 +117,6 @@ importers:
 
   apps/starter:
     dependencies:
-      '@commerce/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@commerce/commerce':
-        specifier: workspace:*
-        version: link:../../packages/commerce
-      '@commerce/starter-sections':
-        specifier: workspace:*
-        version: link:../../packages/starter-sections
       '@fontsource-variable/instrument-sans':
         specifier: ^6.0.0
         version: 6.0.0
@@ -135,6 +126,15 @@ importers:
       '@fontsource-variable/source-serif-4':
         specifier: ^6.0.2
         version: 6.0.2
+      '@openstall/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@openstall/commerce':
+        specifier: workspace:*
+        version: link:../../packages/commerce
+      '@openstall/starter-sections':
+        specifier: workspace:*
+        version: link:../../packages/starter-sections
       next:
         specifier: ^16.5.3
         version: 16.5.3(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -162,12 +162,12 @@ importers:
 
   packages/commerce:
     dependencies:
-      '@commerce/framework':
-        specifier: workspace:*
-        version: link:../framework
       '@fastify/cookie':
         specifier: ^11.1.6
         version: 11.1.6
+      '@openstall/framework':
+        specifier: workspace:*
+        version: link:../framework
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -204,19 +204,19 @@ importers:
 
   packages/starter-sections:
     dependencies:
-      '@commerce/commerce':
+      '@openstall/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@commerce/framework':
+      '@openstall/framework':
         specifier: workspace:*
         version: link:../framework
 
   packages/warehouse:
     dependencies:
-      '@commerce/commerce':
+      '@openstall/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@commerce/framework':
+      '@openstall/framework':
         specifier: workspace:*
         version: link:../framework
       drizzle-orm:

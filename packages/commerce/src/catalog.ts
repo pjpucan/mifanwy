@@ -1,4 +1,4 @@
-import { CommerceError, type Db, type Kernel, newId, notFound } from "@commerce/framework"
+import { CommerceError, type Db, type Kernel, newId, notFound } from "@openstall/framework"
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
 import { z } from "zod"
 import { locations, prices, type ProductOption, products, stock, variants, vendors } from "./schema.ts"

@@ -1,4 +1,4 @@
-import { formatMoney } from "@commerce/client"
+import { formatMoney } from "@openstall/client"
 import { locale } from "../../../../config.ts"
 import { getOrder, orNotFound } from "../../../../lib/store.ts"
 

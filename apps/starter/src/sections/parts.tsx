@@ -1,4 +1,4 @@
-import type { SectionData } from "@commerce/starter-sections"
+import type { SectionData } from "@openstall/starter-sections"
 import Link from "next/link"
 import type { ReactNode } from "react"
 

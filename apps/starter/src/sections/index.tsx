@@ -3,8 +3,8 @@
  * edit, are in `packages/starter-sections`. TypeScript complains here until every
  * definition has a component.
  */
-import type { ProductSummary, Section } from "@commerce/client"
-import type { SectionData, SectionName } from "@commerce/starter-sections"
+import type { ProductSummary, Section } from "@openstall/client"
+import type { SectionData, SectionName } from "@openstall/starter-sections"
 import type { ReactNode } from "react"
 import { Picture, ProductGrid } from "../components/product-card.tsx"
 import { Band, SectionTitle, Words } from "./parts.tsx"

@@ -1,9 +1,9 @@
-import { CommerceError, type CommerceModule } from "@commerce/framework"
+import { CommerceError, type CommerceModule } from "@openstall/framework"
 import { fileURLToPath } from "node:url"
 import { z } from "zod"
 import { Warehouse } from "./service.ts"
 
-declare module "@commerce/framework" {
+declare module "@openstall/framework" {
   interface Services {
     warehouse: Warehouse
   }

@@ -1,5 +1,5 @@
 "use server"
-import { type Address, StoreError } from "@commerce/client"
+import { type Address, StoreError } from "@openstall/client"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { getCart, rememberCart, rememberOrder, store } from "./store.ts"

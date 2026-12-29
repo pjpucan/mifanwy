@@ -1,4 +1,4 @@
-import { connect } from "@commerce/framework"
+import { connect } from "@openstall/framework"
 import fastifyStatic from "@fastify/static"
 import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
