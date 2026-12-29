@@ -3,20 +3,26 @@ import { type ReactNode, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { addonPages } from "./addons.tsx"
 import { api, Field, type Me, Problem, useApi, useRoute } from "./lib.tsx"
-import { PageEditor, Pages } from "./pages/content.tsx"
+import { Customizer } from "./customizer/index.tsx"
+import { Pages } from "./pages/content.tsx"
 import { OrderDetail, Orders } from "./pages/orders.tsx"
 import { Partners } from "./pages/partners.tsx"
 import { NewProduct, ProductDetail, Products } from "./pages/products.tsx"
 import "./style.css"
 
-type Section = { path: string; label: string; permission: string; page: (id: string | undefined, me: Me) => ReactNode }
+type Section = {
+  path: string; label: string; permission: string
+  /** Hides the menu while one item is open. */
+  fullScreen?: boolean
+  page: (id: string | undefined, me: Me) => ReactNode
+}
 const sections: Section[] = [
   { path: "orders", label: "Orders", permission: "orders", page: (id) => (id ? <OrderDetail key={id} id={id} /> : <Orders />) },
   {
     path: "products", label: "Products", permission: "catalog",
     page: (id, me) => (id === "new" ? <NewProduct me={me} /> : id ? <ProductDetail key={id} id={id} me={me} /> : <Products />),
   },
-  { path: "pages", label: "Pages", permission: "content", page: (id) => (id ? <PageEditor slug={id} /> : <Pages />) },
+  { path: "pages", label: "Pages", permission: "content", fullScreen: true, page: (id, me) => (id ? <Customizer key={id} slug={id} me={me} /> : <Pages />) },
   { path: "partners", label: "Companies and vendors", permission: "partners", page: (_id, me) => <Partners me={me} /> },
   ...addonPages,
 ]
@@ -58,6 +64,7 @@ function App() {
   if (me.error) return <SignIn />
   const allowed = sections.filter((s) => me.data.staff.permissions.includes(s.permission))
   const current = allowed.find((s) => s.path === path) ?? allowed[0]!
+  if (current.fullScreen && id) return current.page(id, me.data)
   return (
     <div className="md:flex">
       <nav aria-label="Admin" className="flex flex-wrap gap-1 border-b border-line bg-white p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:flex-nowrap md:border-r md:border-b-0 md:p-4">

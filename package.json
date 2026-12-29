@@ -7,9 +7,10 @@
   "scripts": {
     "setup": "pnpm --filter @commerce/server run setup",
     "dev": "pnpm -r --parallel run dev",
+    "start": "pnpm --filter @commerce/server --filter @commerce/starter --parallel run start",
     "dev:server": "pnpm --filter @commerce/server run dev",
     "test": "vitest run",
-    "build": "pnpm --filter @commerce/admin run build",
+    "build": "pnpm --filter @commerce/admin --filter @commerce/starter run build",
     "typecheck": "pnpm -r run typecheck",
     "migrations": "pnpm -r run migrations"
   },

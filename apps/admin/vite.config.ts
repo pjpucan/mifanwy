@@ -6,5 +6,5 @@ export default defineConfig({
   base: "/dashboard/",
   plugins: [react(), tailwindcss()],
   // The API is served from the same address, so the login cookie never crosses sites.
-  server: { port: 5173, proxy: { "/admin": "http://localhost:4000", "/store": "http://localhost:4000" } },
+  server: { port: 5173, proxy: { "/admin": "http://localhost:4000", "/store": "http://localhost:4000", "/images": "http://localhost:4000" } },
 })

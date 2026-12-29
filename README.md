@@ -1,16 +1,20 @@
 # Commerce framework (working title)
 
-A headless, API-first commerce backend with its own admin. Build the storefront in
-Next.js, Astro or anything else that can call an API.
+A headless, API-first commerce backend with its own admin and a page customizer.
+Developers write the sections and blocks. Sellers arrange and edit them on a live preview,
+without code. Start from the Next.js starter store, or build a storefront in anything that
+can call an API.
 
 | Folder | What it is |
 | --- | --- |
 | `packages/framework` | The kernel: modules, database, events, workflows that undo themselves |
-| `packages/commerce` | Products, prices, stock, carts, checkout, orders, B2B, vendors, pages, staff |
+| `packages/commerce` | Products, prices, stock, carts, checkout, orders, B2B, vendors, pages, images, staff |
 | `packages/warehouse` | Bins, receiving and pick lists. An add-on, and an example of how to write one |
+| `packages/starter-sections` | What sellers can edit in the starter store, as data |
 | `packages/client` | A small client for storefronts. It needs only `fetch` |
 | `apps/server` | Puts the modules together and serves the API |
-| `apps/admin` | The admin for staff |
+| `apps/admin` | The admin for staff, with the customizer |
+| `apps/starter` | A plain store in Next.js. Copy it to begin a new one |
 
 ## Run it
 
@@ -19,16 +23,18 @@ You need Node 22.18 or newer, pnpm 10 and PostgreSQL 15 or newer.
 ```bash
 createdb commerce
 pnpm install
-pnpm build                                  # the admin
 cp apps/server/.env.example apps/server/.env    # set DATABASE_URL
+cp apps/starter/.env.example apps/starter/.env
+pnpm build                                  # the admin and the starter store
 pnpm run setup --email you@example.com --password choose-a-password --sample
-pnpm dev:server
+pnpm start
 ```
 
-- Admin: http://localhost:4000/dashboard/
+- Store: http://localhost:3000
+- Admin: http://localhost:4000/dashboard/ (open Pages, then Home, to customize)
 - API docs: http://localhost:4000/docs
 
-`pnpm dev` also starts the admin with live reload on port 5173.
+`pnpm dev` runs everything with live reload. The admin is then also on port 5173.
 
 ## Use it from a storefront
 
@@ -45,30 +51,60 @@ A cart or order id is a secret: whoever has it can open that cart or order. Keep
 cookie, not in links you share. Amounts are whole numbers in the smallest unit, so 2195 is
 $21.95.
 
-## Pages sellers can edit
+## Add a section that sellers can edit
 
-Sellers build pages from sections in the admin. A developer defines each kind of section
-once, and the admin draws its form:
+1. Define it in `packages/starter-sections/src/index.ts`. The customizer draws its form
+   from this, and the server checks what is saved against it.
 
-```ts
-kernel.services.content.registerSection({
-  type: "size_guide",
-  label: "Size guide",
-  fields: {
-    heading: { type: "text", label: "Heading", required: true },
-    note: { type: "long_text", label: "Note" },
-  },
-})
-```
+   ```ts
+   {
+     type: "quote", label: "Customer quote", max_blocks: 6, starts_with: ["quote"],
+     fields: { heading: { type: "text", label: "Heading" } },
+     blocks: [{
+       type: "quote", label: "Quote",
+       fields: { text: { type: "long_text", label: "Quote", required: true, default: "Great shirts." } },
+     }],
+   }
+   ```
 
-The storefront draws one component per section type:
+2. Draw it in `apps/starter/src/sections/index.tsx`. `pnpm typecheck` fails until you do. The
+   props have exact types, taken from the definition.
 
-```tsx
-const page = await store.pages.get("home", previewToken)
-page.sections.map((s) => { const Part = parts[s.type]; return Part && <Part key={s.id} {...s.settings} /> })
-```
+   ```tsx
+   const Quote = ({ settings, blocks }: Props<"quote">) => (
+     <div className="wrap">
+       <SectionTitle>{settings.heading}</SectionTitle>
+       {blocks.map((b) => <blockquote key={b.id} data-block={b.id}>{b.settings.text}</blockquote>)}
+     </div>
+   )
+   ```
 
-Edits stay in a draft until someone presses Publish. Show section text as text, not as HTML.
+Put `data-block={b.id}` on each block, so a click in the preview finds it. Sections also run
+in the browser during the preview, so they cannot be async or read the database.
+
+Field types: `text`, `long_text`, `link`, `image`, `color`, `number`, `toggle`, `choice` and
+`products`. Edits stay in a draft until someone presses Publish. If you add a setting later,
+pages that already exist get its default. Show text as text, not as HTML.
+
+**Using Astro or something else?** Give the store a `/preview` page that posts
+`{ source: "store-preview", type: "ready" }` to its parent, then draws each `ToPreview` message
+it gets. The message types are in `packages/commerce/src/sections.ts`. Check the sender's
+origin, as `apps/starter/src/app/preview/preview.tsx` does.
+
+## Sales channels
+
+Every cart and order belongs to a channel: the online store, a shop counter (POS) or a
+marketplace. A channel can be tied to one stock location. An order can keep the number it had
+on a marketplace, and the same number cannot be imported twice. The POS screen and the
+marketplace connections themselves are not built yet.
+
+## Going live
+
+- Serve the store and the admin over HTTPS, and set `SECURE_COOKIES=true`.
+- Set a long random `STOREFRONT_KEY` in both `.env` files. Without it, all shoppers together
+  share one rate limit, because the store's server makes their calls.
+- Set `ADMIN_ORIGINS` and `NEXT_PUBLIC_API_URL` in the store before you build it.
+- Back up the database and the image folder. To keep images elsewhere, write an `ImageStorage`.
 
 ## Add a payment gateway
 
@@ -93,5 +129,6 @@ TEST_DATABASE_URL=postgres://localhost:5432/commerce_test pnpm test   # erases t
 ## Not built yet
 
 Real payment gateways, tax, discount codes, shopper accounts, partial shipments, returns,
-courier booking, emails, image uploads, product images, a visual page editor with live preview,
-and many shops on one installation. The packages run as TypeScript source and are not on npm.
+courier booking, emails, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
+logins, and many shops on one installation. The packages run as TypeScript source and are not
+on npm.

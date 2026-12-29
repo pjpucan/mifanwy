@@ -2,7 +2,7 @@ import { CommerceError, type Kernel, newId, notFound } from "@commerce/framework
 import { asc, eq, sql } from "drizzle-orm"
 import { z } from "zod"
 import { pages, site } from "./schema.ts"
-import type { Block, Field, Fields, PageContent, Section, SectionType } from "./sections.ts"
+import { type Block, type Field, type Fields, type PageContent, type Section, type SectionType, withDefaults } from "./sections.ts"
 
 /** A path inside the store or a full web address. Refuses `javascript:` and similar. */
 const Link = z.string().max(500).regex(/^(\/(?![/\\])|https?:\/\/)/, "Start with / or https://")
@@ -12,7 +12,7 @@ function fieldSchema(field: Field): z.ZodType {
     case "text":
     case "long_text": {
       const text = z.string().trim().max(field.max ?? (field.type === "text" ? 300 : 20_000))
-      return field.required ? text.min(1, "This is empty") : text.default("")
+      return field.required ? text.min(1, "This is empty") : text.default(field.default ?? "")
     }
     case "link":
     case "image":
@@ -116,10 +116,10 @@ export class Content {
     })
   }
 
-  /** Drops what the developer removed since the page was published, so a storefront never meets it. */
+  /** Fits a published section to the current definitions: drops removed blocks and fills new settings. */
   #known(section: Section, definition: SectionType | null | undefined): Section[] {
     if (!definition) return []
-    return [{ ...section, blocks: section.blocks.filter((b) => definition.blocks?.some((t) => t.type === b.type)) }]
+    return [withDefaults({ ...section, blocks: section.blocks.filter((b) => definition.blocks?.some((t) => t.type === b.type)) }, definition)]
   }
 
   list() {

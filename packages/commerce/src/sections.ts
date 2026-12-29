@@ -49,6 +49,31 @@ export function blankSettings(fields: Fields): Record<string, unknown> {
   )
 }
 
+/** Fills settings the section does not have yet, because the developer added them after it was saved. */
+export function withDefaults(section: Section, type: SectionType): Section {
+  return {
+    ...section,
+    settings: { ...blankSettings(type.fields), ...section.settings },
+    blocks: section.blocks.map((block) => {
+      const blockType = type.blocks?.find((t) => t.type === block.type)
+      return blockType ? { ...block, settings: { ...blankSettings(blockType.fields), ...block.settings } } : block
+    }),
+  }
+}
+
+type ValueOf<F> =
+  F extends { type: "number" } ? number | null
+  : F extends { type: "toggle" } ? boolean
+  : F extends { type: "products" } ? string[]
+  : F extends { type: "choice"; choices: readonly { value: infer V }[] } ? V
+  : string
+type SettingsOf<F> = { [K in keyof F]: ValueOf<F[K]> }
+type BlockOf<B> = B extends { type: infer T; fields: infer F } ? { id: string; type: T; settings: SettingsOf<F> } : never
+/** The exact shape of a section, worked out from its definition. Storefront components use it for their props. */
+export type SectionOf<S> = S extends { type: infer T; fields: infer F }
+  ? { id: string; type: T; settings: SettingsOf<F>; blocks: S extends { blocks: readonly (infer B)[] } ? BlockOf<B>[] : [] }
+  : never
+
 /** Messages between the customizer and the store shown inside it. */
 export type ToPreview = { source: "customizer"; page: PageContent; site: Section | null; selected: string | null }
 export type FromPreview =

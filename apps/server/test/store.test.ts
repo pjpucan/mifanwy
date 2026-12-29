@@ -282,6 +282,14 @@ describe("marketing pages", () => {
     expect((await s.admin("GET", "/section-types")).body.section_types.map((t: any) => t.type)).toContain("countdown")
     const { page } = (await save([{ type: "countdown", settings: { ends: "2027-01-01", junk: 1 } }])).body
     expect(page.draft.sections[0].settings).toEqual({ ends: "2027-01-01", loud: false })
+
+    // Pages published before a setting existed get its default.
+    await publish()
+    s.kernel.services.content.registerSection({
+      type: "countdown", label: "Sale countdown",
+      fields: { ends: { type: "text", label: "Ends on" }, note: { type: "text", label: "Note", default: "Hurry" } },
+    })
+    expect((await s.store("GET", `/pages/page-${n}`)).body.page.sections[0].settings).toMatchObject({ ends: "2027-01-01", note: "Hurry" })
   })
 
   it("keeps store-wide settings in a draft until they are published", async () => {

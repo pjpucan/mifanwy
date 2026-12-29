@@ -14,7 +14,7 @@ export function Orders() {
               {list.data.orders.map((o: any) => (
                 <tr key={o.id}>
                   <td><a className="font-medium text-brand hover:underline" href={`#/orders/${o.id}`}>#{o.number}</a></td>
-                  <td>{o.email}</td><td><Status value={o.status} /></td><td><Status value={o.payment_status} /></td>
+                  <td>{o.email ?? "Walk-in buyer"}</td><td><Status value={o.status} /></td><td><Status value={o.payment_status} /></td>
                   <td className="text-right">{money(o.total, o.currency)}</td>
                 </tr>
               ))}
@@ -60,18 +60,19 @@ export function OrderDetail({ id }: { id: string }) {
                 <td className="text-right">{money(l.total, o.currency)}</td>
               </tr>
             ))}
-            <tr><td colSpan={4} className="text-right text-soft">{o.shipping_name} delivery</td><td className="text-right">{money(o.shipping, o.currency)}</td></tr>
+            <tr><td colSpan={4} className="text-right text-soft">{o.shipping_name ? `${o.shipping_name} delivery` : "No delivery"}</td><td className="text-right">{money(o.shipping, o.currency)}</td></tr>
             <tr className="font-semibold"><td colSpan={4} className="text-right">Total</td><td className="text-right">{money(o.total, o.currency)}</td></tr>
           </tbody>
         </table>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <section className="card p-4">
-          <h2 className="mb-2 font-semibold">Deliver to</h2>
-          <address className="not-italic leading-relaxed">
+          <h2 className="mb-2 font-semibold">{a ? "Deliver to" : "Taken at the counter"}</h2>
+          {a && <address className="not-italic leading-relaxed">
             {a.name}<br />{a.line1}<br />{a.line2 && <>{a.line2}<br /></>}{a.city} {a.region} {a.postal_code}<br />{a.country}<br />
             {a.phone && <>{a.phone}<br /></>}{o.email}
-          </address>
+          </address>}
+          <p className="mt-2 text-soft">Sold through {o.channel}{o.external_reference && `, order ${o.external_reference}`}</p>
           {o.tracking && <p className="mt-2">Tracking: {o.tracking}</p>}
         </section>
         {(o.status === "confirmed" || o.status === "pending" || o.payment_status === "on_terms") && o.status !== "canceled" && (

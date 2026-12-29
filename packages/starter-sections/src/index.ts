@@ -3,14 +3,14 @@
  * `apps/starter/src/sections`. To add one: define it here, then draw it there.
  */
 import type {} from "@commerce/commerce"
-import type { BlockType, Field, SectionType } from "@commerce/commerce/sections"
+import type { BlockType, Field, SectionOf, SectionType } from "@commerce/commerce/sections"
 import type { CommerceModule } from "@commerce/framework"
 
-const background: Field = {
+const background = {
   type: "choice", label: "Background",
   choices: [{ value: "plain", label: "Plain" }, { value: "tint", label: "Light tint" }, { value: "accent", label: "Store colour" }],
-}
-const words: BlockType[] = [
+} as const satisfies Field
+const words = [
   { type: "heading", label: "Heading", fields: { text: { type: "text", label: "Heading", required: true, default: "New heading" } } },
   { type: "text", label: "Text", fields: { text: { type: "long_text", label: "Text", required: true, default: "Write something here." } } },
   {
@@ -21,7 +21,7 @@ const words: BlockType[] = [
       quiet: { type: "toggle", label: "Outline only" },
     },
   },
-]
+] as const satisfies BlockType[]
 
 export const sections = [
   {
@@ -87,6 +87,8 @@ export const sections = [
 ] as const satisfies SectionType[]
 
 export type SectionName = (typeof sections)[number]["type"]
+/** What a section's component receives, such as `SectionData<"hero">`. */
+export type SectionData<N extends SectionName> = SectionOf<Extract<(typeof sections)[number], { type: N }>>
 
 export const site = {
   type: "site", label: "Store settings", max_blocks: 10,
@@ -111,6 +113,8 @@ export const site = {
     },
   }],
 } as const satisfies SectionType
+
+export type SiteData = SectionOf<typeof site>
 
 export function starterSections(): CommerceModule {
   return {

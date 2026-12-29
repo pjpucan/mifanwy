@@ -1,0 +1,31 @@
+import { formatMoney } from "@commerce/client"
+import { locale } from "../../../../config.ts"
+import { getOrder, orNotFound } from "../../../../lib/store.ts"
+
+// The address is a secret, so it must not reach search engines or other sites.
+export const metadata = { title: "Your order", robots: { index: false }, referrer: "no-referrer" as const }
+
+const news = {
+  pending: "We are waiting for your payment. Reload this page after you pay.",
+  confirmed: "Thank you. Your order is confirmed.",
+  shipped: "Your order is on its way.",
+  canceled: "This order was canceled.",
+}
+
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const order = orNotFound(await getOrder((await params).id))
+  const money = (amount: number) => formatMoney(amount, order.currency, locale)
+  const a = order.shipping_address
+  return (
+    <div className="wrap max-w-3xl! space-y-8 py-12">
+      <div><h1 className="text-3xl font-bold">Order {order.number}</h1><p className="mt-2 text-lg">{news[order.status]}</p>{order.tracking && <p>Tracking number: {order.tracking}</p>}</div>
+      <ul className="divide-y divide-line border-y border-line">{order.lines.map((l) => (
+        <li key={l.id} className="flex justify-between gap-4 py-4"><span>{l.quantity} x {l.title} <span className="text-soft">{Object.values(l.options).join(", ")}</span></span><span className="tabular-nums">{money(l.total)}</span></li>
+      ))}</ul>
+      <div className="flex flex-wrap justify-between gap-6">
+        {a && <address className="not-italic leading-relaxed">{a.name}<br />{a.line1}<br />{a.line2 && <>{a.line2}<br /></>}{a.city} {a.region} {a.postal_code}</address>}
+        <p className="text-right">Delivery {money(order.shipping)}<br /><span className="text-xl font-semibold">Total {money(order.total)}</span></p>
+      </div>
+    </div>
+  )
+}

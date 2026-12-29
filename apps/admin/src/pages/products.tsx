@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Empty, Field, go, Loading, type Me, money, Page, parseMoney, Problem, Status, toInput, useApi, useSend } from "../lib.tsx"
+import { Empty, Field, go, Loading, type Me, money, Page, parseMoney, Problem, Status, toInput, UploadButton, useApi, useSend } from "../lib.tsx"
 
 export function Products() {
   const list = useApi("/products")
@@ -108,6 +108,25 @@ export function ProductDetail({ id, me }: { id: string; me: Me }) {
       actions={<><Status value={p.status} /><button className={live ? "btn-quiet" : "btn"} disabled={send.isPending} onClick={() => send.mutate({ method: "PATCH", path: `/products/${id}`, body: { status: live ? "draft" : "published" } })}>{live ? "Take off sale" : "Publish"}</button></>}
     >
       <Problem error={send.error} />
+      <section className="card space-y-3 p-4">
+        <h2 className="font-semibold">Pictures</h2>
+        {p.images.length > 0 && (
+          <ul className="flex flex-wrap gap-3">
+            {p.images.map((url: string, i: number) => {
+              const change = (images: string[]) => send.mutate({ method: "PATCH", path: `/products/${id}`, body: { images } })
+              const rest = p.images.filter((x: string) => x !== url)
+              return (
+                <li key={url} className="w-32 space-y-1">
+                  <img src={url} alt={`Picture ${i + 1}`} className="aspect-square w-full rounded-md border border-line object-cover" />
+                  {i > 0 && <button className="btn-quiet w-full py-1" disabled={send.isPending} onClick={() => change([url, ...rest])}>Make main</button>}
+                  <button className="btn-quiet w-full py-1" disabled={send.isPending} onClick={() => change(rest)}>Remove</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <UploadButton label="Add picture" onDone={(url) => send.mutate({ method: "PATCH", path: `/products/${id}`, body: { images: [...p.images, url] } })} />
+      </section>
       <section className="card space-y-3 p-4">
         <h2 className="font-semibold">Prices</h2>
         <ul className="space-y-1">

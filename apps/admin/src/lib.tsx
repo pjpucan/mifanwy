@@ -92,4 +92,34 @@ export const Status = ({ value }: { value: string }) => (
   </span>
 )
 export const Empty = ({ children }: { children: ReactNode }) => <p className="card px-4 py-8 text-center text-soft">{children}</p>
-export type Me = { staff: { email: string; role: string; permissions: string[] }; currency: string }
+export type Me = {
+  staff: { email: string; role: string; permissions: string[] }
+  currency: string
+  /** Where the store runs. Null when the server has no STOREFRONT_URL. */
+  storefront_url: string | null
+}
+
+/** Sends the picture and returns its address. */
+export async function uploadImage(file: File): Promise<string> {
+  const res = await fetch("/admin/images", { method: "POST", headers: { "content-type": file.type }, body: file })
+  const data = await res.json().catch(() => null)
+  if (res.status === 413) throw new Error("This picture is too large. The limit is 15 MB.")
+  if (res.status === 415) throw new Error("Use a JPG, PNG, WebP or AVIF picture.")
+  if (!res.ok) throw new Error(data?.error?.message ?? "The picture did not upload. Try again.")
+  return data.url
+}
+
+/** A button that opens the file picker and uploads what was chosen. */
+export function UploadButton({ label, onDone }: { label: string; onDone: (url: string) => void }) {
+  const send = useMutation({ mutationFn: uploadImage, onSuccess: onDone })
+  return (
+    <div className="space-y-2">
+      <label className="btn-quiet has-focus-visible:outline-2 has-focus-visible:outline-brand">
+        {send.isPending ? "Uploading" : label}
+        <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/avif" disabled={send.isPending}
+          onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) send.mutate(file) }} />
+      </label>
+      <Problem error={send.error} />
+    </div>
+  )
+}
