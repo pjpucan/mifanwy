@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { orderPanels } from "../addons.tsx"
 import { Empty, Loading, money, Page, Problem, Status, useApi, useSend } from "../lib.tsx"
 
 export function Orders() {
@@ -114,6 +115,7 @@ export function OrderDetail({ id }: { id: string }) {
           </section>
         )}
       </div>
+      {orderPanels.map((Panel, i) => <Panel key={i} orderId={id} />)}
     </Page>
   )
 }

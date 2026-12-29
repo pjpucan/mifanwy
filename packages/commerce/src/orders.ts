@@ -31,7 +31,8 @@ declare module "@openstall/framework" {
   interface Events {
     /** Paid, or accepted on invoice terms. Work on the order can start. */
     "order.confirmed": { order_id: string }
-    "order.canceled": { order_id: string }
+    /** `was_confirmed` is false when the order ended before anyone paid. */
+    "order.canceled": { order_id: string; was_confirmed: boolean }
     "order.shipped": { order_id: string }
     /** A cash parcel came back unpaid. */
     "order.returned": { order_id: string }
@@ -162,7 +163,7 @@ export class Orders {
       await tx.update(carts).set({ status: "open" }).where(eq(carts.id, order.cart_id))
     }
     await this.#kernel.services.inventory.settle(tx, orderId, "release")
-    await this.#kernel.emit(tx, "order.canceled", { order_id: orderId })
+    await this.#kernel.emit(tx, "order.canceled", { order_id: orderId, was_confirmed: order.status === "confirmed" })
   }
 
   /** Handles a gateway's message. The same message can arrive twice without harm. */
@@ -361,7 +362,7 @@ export class Orders {
   async get(id: string) {
     const db = this.#kernel.db
     const [found] = await db
-      .select({ order: orders, channel: channels.name })
+      .select({ order: orders, channel: channels.name, channel_kind: channels.kind })
       .from(orders)
       .innerJoin(channels, eq(channels.id, orders.channel_id))
       .where(eq(orders.id, id))
@@ -370,7 +371,7 @@ export class Orders {
       db.select().from(orderLines).where(eq(orderLines.order_id, id)).orderBy(asc(orderLines.title), asc(orderLines.sku)),
       db.select().from(payments).where(eq(payments.order_id, id)).orderBy(asc(payments.created_at)),
     ])
-    return { ...found.order, channel: found.channel, lines, payments: paid }
+    return { ...found.order, channel: found.channel, channel_kind: found.channel_kind, lines, payments: paid }
   }
 
   /** What each vendor sold and is owed, for orders confirmed or shipped. */

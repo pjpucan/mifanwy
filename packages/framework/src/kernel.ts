@@ -22,8 +22,11 @@ export interface CommerceModule {
   /** Registers services and event handlers. Runs in the order modules are listed. */
   setup?(kernel: Kernel): void | Promise<void>
   routes?(app: Router, kernel: Kernel): void | Promise<void>
+  /** Work to repeat in the background. Each task runs again a second after it finishes. */
+  tasks?(kernel: Kernel): (() => Promise<unknown>)[]
 }
 
+type Loop = { timer?: NodeJS.Timeout; running: Promise<unknown> }
 type Handler = (payload: any) => Promise<void>
 const MAX_ATTEMPTS = 10
 
@@ -32,8 +35,8 @@ export class Kernel {
   readonly services = {} as Services
   readonly modules: CommerceModule[]
   #handlers = new Map<string, Handler[]>()
-  #timer: NodeJS.Timeout | undefined
-  #running: Promise<unknown> = Promise.resolve()
+  #stopping = false
+  #loops: Loop[] = []
 
   constructor(db: Connection["db"], modules: CommerceModule[]) {
     this.db = db
@@ -102,22 +105,26 @@ export class Kernel {
     return limit
   }
 
-  /** Runs `task` now and then again `everyMs` after it finishes. */
+  /** Repeats these tasks and the modules' own ones. A slow task does not hold up the others. */
   start(tasks: (() => Promise<unknown>)[], everyMs = 1000) {
-    const tick = () => {
-      this.#running = (async () => {
-        for (const task of tasks) await task().catch((e) => console.error("Background task failed:", e))
-      })()
-      void this.#running.then(() => {
-        if (this.#timer) this.#timer = setTimeout(tick, everyMs)
-      })
-    }
-    this.#timer = setTimeout(tick, 0)
+    this.#stopping = false
+    const all = [...tasks, ...this.modules.flatMap((m) => m.tasks?.(this) ?? [])]
+    this.#loops = all.map((task) => {
+      const loop: Loop = { running: Promise.resolve() }
+      const tick = () => {
+        loop.running = Promise.resolve()
+          .then(task)
+          .catch((e) => console.error("Background task failed:", e))
+          .then(() => { if (!this.#stopping) loop.timer = setTimeout(tick, everyMs) })
+      }
+      loop.timer = setTimeout(tick, 0)
+      return loop
+    })
   }
 
   async stop() {
-    clearTimeout(this.#timer)
-    this.#timer = undefined
-    await this.#running
+    this.#stopping = true
+    for (const { timer } of this.#loops) clearTimeout(timer)
+    await Promise.all(this.#loops.map((l) => l.running))
   }
 }

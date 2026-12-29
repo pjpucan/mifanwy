@@ -11,6 +11,7 @@ can call an API.
 | `packages/commerce` | Products, prices, stock, carts, checkout, orders, B2B, vendors, pages, images, staff |
 | `packages/warehouse` | Bins, receiving and pick lists. An add-on, and an example of how to write one |
 | `packages/paymongo` | GCash, Maya, QR Ph and cards through PayMongo. Copy it to write another gateway |
+| `packages/emails` | Order emails to buyers and the shop. An add-on |
 | `packages/starter-sections` | What sellers can edit in the starter store, as data |
 | `packages/client` | A small client for storefronts. It needs only `fetch` |
 | `apps/server` | Puts the modules together and serves the API |
@@ -131,10 +132,28 @@ Canceling a paid order refunds it.
 `apps/server/src/config.ts`. Return `pending` with a `redirect_url`, and confirm the payment in
 `webhook`, which must check the gateway's signature. Its address is `/webhooks/payments/<code>`.
 
+## Order emails
+
+Set `SMTP_URL` and `EMAIL_FROM` in `apps/server/.env`. Any mail service that gives you SMTP
+details works. Buyers hear when their order is confirmed, shipped or canceled. `SHOP_EMAIL`
+hears about new orders and gets the buyers' replies. The emails use the name and colour from
+Store settings.
+
+A message that cannot be sent is tried again for about an hour. Staff see each one on the order,
+where they can view it or send it again. To change the words, pass `words` to `orderEmails` in
+`apps/server/src/config.ts`:
+
+```ts
+words: { confirmed: ({ order }) => ({ heading: `Salamat, ${order.shipping_address?.name}!` }) }
+```
+
+To use a mail service's own API, write an `EmailSender`.
+
 ## Write an add-on
 
 An add-on is a `CommerceModule` with a name and, if needed, its own tables, services,
-events and routes. `packages/warehouse` is a full example. To change what a cart line costs,
+events, routes and
+background tasks. `packages/warehouse` is a full example. To change what a cart line costs,
 such as for a print design, register a `Customizer` with the pricing service.
 
 ## Tests
@@ -147,6 +166,6 @@ TEST_DATABASE_URL=postgres://localhost:5432/commerce_test pnpm test   # erases t
 ## Not built yet
 
 Tax, discount codes, shopper accounts, partial shipments, returns,
-courier booking, emails, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
+courier booking, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
 logins, and many shops on one installation. The packages run as TypeScript source and are not
 on npm.

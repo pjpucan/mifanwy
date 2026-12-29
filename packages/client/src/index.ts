@@ -83,7 +83,7 @@ export function createStoreClient(baseUrl: string, { fetcher = fetch, headers = 
       headers: { ...headers, ...(body !== undefined && { "content-type": "application/json" }) },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     })
-    const data = await res.json().catch(() => null)
+    const data: any = await res.json().catch(() => null)
     if (!res.ok) {
       throw new StoreError(res.status, data?.error?.code ?? "unreachable", data?.error?.message ?? "The store did not answer")
     }

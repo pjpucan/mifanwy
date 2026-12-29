@@ -1,5 +1,6 @@
 import { cashOnDelivery, diskStorage, type PaymentProvider, testPayments } from "@openstall/commerce"
 import type { CommerceModule } from "@openstall/framework"
+import { orderEmails, smtp } from "@openstall/emails"
 import { payMongo, payMongoMethods } from "@openstall/paymongo"
 import { starterSections } from "@openstall/starter-sections"
 import { warehouse } from "@openstall/warehouse"
@@ -22,10 +23,15 @@ const Env = z.object({
   PAYMONGO_WEBHOOK_SECRET: z.string().min(1).optional(),
   PAYMONGO_METHODS: z.string().default("gcash,paymaya,qrph,card")
     .transform((list) => list.split(",").map((m) => m.trim())).pipe(z.array(z.enum(payMongoMethods)).min(1)),
+  SMTP_URL: z.string().regex(/^smtps?:\/\//, "Must start with smtp:// or smtps://").optional(),
+  EMAIL_FROM: z.string().optional(),
+  SHOP_EMAIL: z.email().optional(),
+  ADMIN_URL: z.url().optional(),
+  LOCALE: z.string().default("en"),
   SECURE_COOKIES: z.enum(["true", "false"]).default("true"),
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
   UNPAID_ORDER_MINUTES: z.coerce.number().int().min(10).default(60),
-})
+}).refine((e) => !e.SMTP_URL || e.EMAIL_FROM, { path: ["EMAIL_FROM"], error: "Set the address that emails come from" })
 // A line such as `NAME=` in .env means "not set".
 const parsed = Env.safeParse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== "")))
 if (!parsed.success) {
@@ -34,10 +40,21 @@ if (!parsed.success) {
 }
 export const env = parsed.data
 
+const storefrontUrl = env.STOREFRONT_URL ? new URL(env.STOREFRONT_URL).origin : null
+
 // ---- Choose what your store is made of ----
 
 /** Add-ons. Write your own with the same `CommerceModule` shape. */
-export const modules: CommerceModule[] = [starterSections(), warehouse()]
+export const modules: CommerceModule[] = [
+  starterSections(),
+  warehouse(),
+  ...(env.SMTP_URL
+    ? [orderEmails({
+        sender: smtp({ url: env.SMTP_URL, from: env.EMAIL_FROM! }), shopEmail: env.SHOP_EMAIL,
+        storefrontUrl, adminUrl: env.ADMIN_URL?.replace(/\/$/, ""), locale: env.LOCALE,
+      })]
+    : []),
+]
 
 /** Payment methods. Add a gateway by writing a `PaymentProvider`. Pay by invoice is built in. */
 export const payments: PaymentProvider[] = [
@@ -54,7 +71,7 @@ export const appOptions = {
   modules,
   images: diskStorage(env.IMAGE_FOLDER),
   storefrontOrigins: env.STOREFRONT_ORIGINS.split(",").map((o) => o.trim()),
-  storefrontUrl: env.STOREFRONT_URL ? new URL(env.STOREFRONT_URL).origin : null,
+  storefrontUrl,
   storefrontKey: env.STOREFRONT_KEY,
   secureCookies: env.SECURE_COOKIES === "true",
   trustProxy: env.TRUST_PROXY === "true",

@@ -74,6 +74,15 @@ export type SectionOf<S> = S extends { type: infer T; fields: infer F }
   ? { id: string; type: T; settings: SettingsOf<F>; blocks: S extends { blocks: readonly (infer B)[] } ? BlockOf<B>[] : [] }
   : never
 
+/** Black or white, whichever is easier to read on this colour. */
+export function readableOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.179 ? "#1b1d1c" : "#ffffff"
+}
+
 /** Messages between the customizer and the store shown inside it. */
 export type ToPreview = { source: "customizer"; page: PageContent; site: Section | null; selected: string | null }
 export type FromPreview =

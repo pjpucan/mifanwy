@@ -87,7 +87,7 @@ export function payMongo(options: PayMongoOptions): PaymentProvider {
           reference_number: String(request.order_number),
           billing: { email: request.email },
           send_email_receipt: true,
-          metadata: { made_by: "openstall" },
+          metadata: { sold_through: "store_checkout" },
           ...(request.return_url && { success_url: request.return_url, cancel_url: request.return_url }),
         }, request.idempotency_key)
         return { reference: id, status: "pending", redirect_url: attributes.checkout_url }
@@ -139,7 +139,7 @@ export function payMongo(options: PayMongoOptions): PaymentProvider {
       const event = (JSON.parse(rawBody.toString()) as { data: Event }).data.attributes
       if (event.type !== "checkout_session.payment.paid" || event.livemode !== live) return null
       // The same PayMongo account may also sell through payment links or another site.
-      if (event.data.attributes.metadata?.made_by !== "openstall") return null
+      if (event.data.attributes.metadata?.sold_through !== "store_checkout") return null
       return resultOf(event.data)
     },
   }
