@@ -16,9 +16,9 @@ function InvoiceList() {
   const first = list.data?.invoices[0]
   return (
     <Page title="Invoices" actions={<a className="btn-quiet" href="#/invoices/settings">Settings</a>}>
-      {enabled === false && <p className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">Invoices are turned off. The owner can turn them on in the settings.</p>}
+      {enabled === false && <p className="rounded-lg bg-amber-100 px-4 py-3 text-amber-900">Invoices are turned off. The owner can turn them on in the settings.</p>}
       {list.data?.missing.length > 0 && (
-        <section className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+        <section className="rounded-lg bg-amber-100 px-4 py-3 text-amber-900">
           <h2 className="font-semibold">Orders that still need an invoice</h2>
           <p>{list.data.missing.map((o: any) => <a key={o.id} className="mr-3 underline" href={`#/orders/${o.id}`}>#{o.number}</a>)}</p>
         </section>
@@ -40,7 +40,7 @@ function InvoiceList() {
                 const sign = i.kind === "credit_note" ? -1 : 1
                 return (
                   <tr key={i.id}>
-                    <td><a className="font-medium text-brand hover:underline" target="_blank" rel="noreferrer" href={`/admin/invoices/${i.id}`}>{kinds[i.kind]} {i.number}</a>{i.credited && <span className="text-soft"> (taken back)</span>}</td>
+                    <td><a className="font-medium link" target="_blank" rel="noreferrer" href={`/admin/invoices/${i.id}`}>{kinds[i.kind]} {i.number}</a>{i.credited && <span className="text-soft"> (taken back)</span>}</td>
                     <td className="whitespace-nowrap">{i.issued_on}</td><td><a className="hover:underline" href={`#/orders/${i.order_id}`}>#{i.order_number}</a></td><td>{i.buyer.name || "Walk-in buyer"}</td>
                     <td className="text-right">{money(sign * (i.tax?.amount ?? 0), i.currency)}</td><td className="text-right">{money(sign * i.total, i.currency)}</td>
                   </tr>

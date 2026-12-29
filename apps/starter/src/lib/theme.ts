@@ -1,4 +1,4 @@
-import { readableOn } from "@openstall/commerce/sections"
+import { contrast, readableOn } from "@openstall/commerce/sections"
 import type { SiteData } from "@openstall/starter-sections"
 import type { CSSProperties } from "react"
 
@@ -10,9 +10,15 @@ const fonts = {
 const corners = { soft: "8px", square: "0px", round: "22px" }
 
 /** Turns the seller's choices into the CSS variables that `app/style.css` uses. */
-export const theme = (settings: SiteData["settings"]) =>
-  ({
-    "--accent": settings.accent, "--on-accent": readableOn(settings.accent),
-    "--paper": settings.paper, "--ink": readableOn(settings.paper),
-    "--corner": corners[settings.corners], fontFamily: fonts[settings.font],
-  }) as CSSProperties
+export const theme = ({ accent, button, paper, corners: corner, font }: SiteData["settings"]) => {
+  const onAccent = readableOn(accent)
+  // On a band in the store colour, a button of nearly the same colour would vanish.
+  const bandButton = contrast(button, accent) >= 3 ? button : onAccent
+  return {
+    "--accent": accent, "--on-accent": onAccent,
+    "--button": button, "--on-button": readableOn(button, accent),
+    "--band-button": bandButton, "--on-band-button": readableOn(bandButton, accent),
+    "--paper": paper, "--ink": readableOn(paper, accent),
+    "--corner": corners[corner], fontFamily: fonts[font],
+  } as CSSProperties
+}

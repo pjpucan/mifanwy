@@ -45,7 +45,7 @@ export function PreviewFrame({ storefront, content, phone, onCommand }: {
   return (
     <div ref={box} className="relative min-h-0 grow overflow-hidden">
       {late && !ready && (
-        <div role="alert" className="absolute inset-x-4 top-4 z-10 rounded-md bg-amber-50 px-4 py-3 text-amber-900">
+        <div role="alert" className="absolute inset-x-4 top-4 z-10 rounded-md bg-amber-100 px-4 py-3 text-amber-900">
           The store at {storefront} is not answering, so there is no live preview. Your edits still work. Start the store, or check STOREFRONT_URL on the server and ADMIN_ORIGINS in the store.
         </div>
       )}

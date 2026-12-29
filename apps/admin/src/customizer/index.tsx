@@ -158,7 +158,7 @@ function Editor({ slug, me, pages, site: savedSite, section_types: types, site_t
         </div>
       </header>
       {leaving && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 bg-amber-50 px-4 py-2 text-amber-900">
+        <div role="alert" className="flex flex-wrap items-center gap-2 bg-amber-100 px-4 py-2 text-amber-900">
           <p className="mr-auto">Some changes are not saved.</p>
           <button className={button} onClick={() => setLeaving(null)}>Keep editing</button>
           <button className={button} onClick={() => go(leaving)}>Leave without saving</button>

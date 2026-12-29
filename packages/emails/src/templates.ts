@@ -6,7 +6,7 @@ import type { EmailKind } from "./schema.ts"
 export type Order = Awaited<ReturnType<Services["orders"]["get"]>>
 export type EmailData = {
   order: Order
-  store: { name: string; accent: string }
+  store: { name: string; accent: string; button: string }
   /** The buyer's page for this order, or the shop's page in the admin. */
   link: string | null
   locale: string
@@ -87,7 +87,7 @@ export function render(kind: EmailKind, data: EmailData, changes: WordChanges = 
 <tr><td style="padding:28px">
 <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">${escape(heading)}</h1>
 <p style="margin:0 0 20px">${escape(message)}</p>
-${link ? `<p style="margin:0 0 28px"><a href="${escape(link)}" style="display:inline-block;padding:12px 22px;background:${store.accent};color:${readableOn(store.accent)};text-decoration:none;font-weight:bold">${escape(button)}</a></p>` : ""}
+${link ? `<p style="margin:0 0 28px"><a href="${escape(link)}" style="display:inline-block;padding:12px 22px;background:${store.button};color:${readableOn(store.button, store.accent)};text-decoration:none;font-weight:bold">${escape(button)}</a></p>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td colspan="2" style="padding:0 0 4px;font-weight:bold;border-bottom:1px solid #e4e6e5">Order ${order.number}</td></tr>
 ${lines.map((l) => `<tr><td style="${cell}">${escape(l.what)}${l.more ? `<br><span style="color:#5c625f;font-size:14px">${escape(l.more)}</span>` : ""}</td><td align="right" style="${cell};white-space:nowrap">${escape(l.total)}</td></tr>`).join("\n")}

@@ -16,7 +16,7 @@ export function Pages() {
           <table className="table">
             <thead><tr><th>Page</th><th>Address</th><th>Status</th></tr></thead>
             <tbody>{list.data.pages.map((p: any) => (
-              <tr key={p.id}><td><a className="font-medium text-brand hover:underline" href={`#/pages/${p.slug}`}>{p.draft.title}</a></td><td className="text-soft">{p.slug}</td><td><Status value={pageStatus(p)} /></td></tr>
+              <tr key={p.id}><td><a className="font-medium link" href={`#/pages/${p.slug}`}>{p.draft.title}</a></td><td className="text-soft">{p.slug}</td><td><Status value={pageStatus(p)} /></td></tr>
             ))}</tbody>
           </table>
         </div>

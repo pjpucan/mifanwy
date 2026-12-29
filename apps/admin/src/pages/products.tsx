@@ -13,7 +13,7 @@ export function Products() {
             <tbody>
               {list.data.products.map((p: any) => (
                 <tr key={p.id}>
-                  <td><a className="font-medium text-brand hover:underline" href={`#/products/${p.id}`}>{p.title}</a></td>
+                  <td><a className="font-medium link" href={`#/products/${p.id}`}>{p.title}</a></td>
                   <td className="text-soft">{p.brand}</td><td><Status value={p.status} /></td>
                   <td className="text-right">{p.price_from === null ? "No price" : money(p.price_from, p.currency)}</td>
                 </tr>

@@ -96,8 +96,9 @@ export const site = {
     name: { type: "text", label: "Store name", required: true, max: 60, default: "Your store" },
     logo: { type: "image", label: "Logo", hint: "Shown in place of the name" },
     announcement: { type: "text", label: "Announcement bar", max: 160, hint: "Leave empty to hide the bar" },
-    accent: { type: "color", label: "Store colour", default: "#2f4858" },
-    paper: { type: "color", label: "Page colour", default: "#ffffff" },
+    accent: { type: "color", label: "Store colour", hint: "For the bar at the top, coloured sections and text.", default: "#1b1f3b" },
+    button: { type: "color", label: "Button colour", default: "#ffb020" },
+    paper: { type: "color", label: "Page colour", default: "#fff7e8" },
     font: {
       type: "choice", label: "Font",
       choices: [{ value: "clean", label: "Clean" }, { value: "classic", label: "Classic, with serifs" }, { value: "friendly", label: "Friendly, rounded" }],

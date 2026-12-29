@@ -67,14 +67,14 @@ function App() {
   if (current.fullScreen && id) return current.page(id, me.data)
   return (
     <div className="md:flex">
-      <nav aria-label="Admin" className="flex flex-wrap gap-1 border-b border-line bg-white p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:flex-nowrap md:border-r md:border-b-0 md:p-4">
+      <nav aria-label="Admin" className="on-dark flex flex-wrap gap-1 bg-brand p-3 text-wash md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:flex-nowrap md:p-4">
         {allowed.map((s) => (
           <a key={s.path} href={`#/${s.path}`} aria-current={s === current ? "page" : undefined}
-            className={`rounded-md px-3 py-2 ${s === current ? "bg-brand font-medium text-white" : "hover:bg-wash"}`}>{s.label}</a>
+            className={`rounded-md px-3 py-2 ${s === current ? "bg-mango font-medium text-ink" : "hover:bg-brand-dark"}`}>{s.label}</a>
         ))}
         <div className="flex items-center gap-2 md:mt-auto md:block">
-          <p className="hidden truncate px-3 text-sm text-soft md:block">{me.data.staff.email}</p>
-          <button className="cursor-pointer rounded-md px-3 py-2 text-left hover:bg-wash" onClick={async () => { await api("POST", "/sign-out", {}); client.clear(); location.reload() }}>Sign out</button>
+          <p className="hidden truncate px-3 text-sm text-wash/80 md:block">{me.data.staff.email}</p>
+          <button className="cursor-pointer rounded-md px-3 py-2 text-left hover:bg-brand-dark" onClick={async () => { await api("POST", "/sign-out", {}); client.clear(); location.reload() }}>Sign out</button>
         </div>
       </nav>
       <main className="min-w-0 grow">{current.page(id, me.data)}</main>

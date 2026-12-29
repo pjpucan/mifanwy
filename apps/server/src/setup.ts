@@ -7,7 +7,7 @@ import { createApp } from "./app.ts"
 import { appOptions, env } from "./config.ts"
 
 const drawing = (shape: string) =>
-  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e9ebe8"/>${shape}</svg>`)
+  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 120 120"><rect width="120" height="120" fill="#f7e7c6"/>${shape}</svg>`)
 const TEE = '<path d="M46 26 24 36l-10 22 14 6 6-10v42h52V54l6 10 14-6-10-22-22-10c-3 7-25 7-28 0z" fill="#24523b"/><path d="M46 26c3 11 25 11 28 0" fill="none" stroke="#1a3d2c" stroke-width="2"/>'
 const MUG = '<path d="M80 50h8a12 12 0 0 1 0 28h-8" fill="none" stroke="#8a5a3c" stroke-width="7"/><path d="M32 38h50v46a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8z" fill="#a86f4b"/><ellipse cx="57" cy="38" rx="25" ry="4" fill="#6f452c"/>'
 

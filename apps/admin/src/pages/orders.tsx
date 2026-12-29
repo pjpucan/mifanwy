@@ -14,7 +14,7 @@ export function Orders() {
             <tbody>
               {list.data.orders.map((o: any) => (
                 <tr key={o.id}>
-                  <td><a className="font-medium text-brand hover:underline" href={`#/orders/${o.id}`}>#{o.number}</a></td>
+                  <td><a className="font-medium link" href={`#/orders/${o.id}`}>#{o.number}</a></td>
                   <td>{o.email ?? "Walk-in buyer"}</td><td><Status value={o.status} /></td><td><Status value={o.payment_status} /></td>
                   <td className="text-right">{money(o.total, o.currency)}</td>
                 </tr>
@@ -42,7 +42,7 @@ export function OrderDetail({ id }: { id: string }) {
     <Page title={`Order #${o.number}`} back={["orders", "orders"]} actions={<><Status value={o.status} /><Status value={o.payment_status} /></>}>
       <Problem error={send.error} />
       {refundDue && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-100 px-4 py-3 text-amber-900">
           <p>This order was canceled but it is paid. The buyer needs a refund.</p>
           <button className="btn" disabled={send.isPending} onClick={() => act("cancel")}>Refund {money(o.total, o.currency)}</button>
         </div>

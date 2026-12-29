@@ -46,7 +46,7 @@ export class OrderEmails {
       : storefrontUrl && `${storefrontUrl}/orders/${orderId}`
     return render(kind, {
       order, locale, link: link || null, money: moneyIn(order.currency, locale),
-      store: { name: text(site?.settings.name, "Your store"), accent: text(site?.settings.accent, "#2f4858") },
+      store: { name: text(site?.settings.name, "Your store"), accent: text(site?.settings.accent, "#1b1f3b"), button: text(site?.settings.button, "#ffb020") },
     }, words)
   }
 
