@@ -143,6 +143,23 @@ export const shippingOptions = pgTable("shipping_option", {
   active: boolean().notNull().default(true),
 })
 
+/** Codes that shoppers type in at checkout. */
+export const discounts = pgTable("discount", {
+  id: text().primaryKey(),
+  code: text().notNull().unique(),
+  kind: text({ enum: ["percent", "amount", "free_shipping"] }).notNull(),
+  /** 1000 is 10% for `percent`. For `amount` it is in the smallest unit of the currency. */
+  value: integer().notNull(),
+  currency: text().notNull(),
+  min_subtotal: integer(),
+  starts_at: time(),
+  ends_at: time(),
+  usage_limit: integer(),
+  once_per_buyer: boolean().notNull().default(false),
+  active: boolean().notNull().default(true),
+  created_at: createdAt(),
+})
+
 export const carts = pgTable("cart", {
   id: text().primaryKey(),
   currency: text().notNull(),
@@ -150,6 +167,7 @@ export const carts = pgTable("cart", {
   status: text({ enum: ["open", "completed"] }).notNull().default("open"),
   /** Set by staff only, because it unlocks company prices and terms. */
   company_id: text().references(() => companies.id),
+  discount_id: text().references(() => discounts.id),
   created_at: createdAt(),
   updated_at: createdAt(),
 })
@@ -192,6 +210,10 @@ export const orders = pgTable(
     shipping_name: text(),
     currency: text().notNull(),
     subtotal: integer().notNull(),
+    discount_id: text().references(() => discounts.id),
+    discount_code: text(),
+    /** Taken off the subtotal. The total is subtotal, minus this, plus shipping. */
+    discount: integer().notNull().default(0),
     shipping: integer().notNull(),
     total: integer().notNull(),
     tracking: text(),
@@ -204,6 +226,7 @@ export const orders = pgTable(
     // Importing the same marketplace order twice cannot make two orders.
     uniqueIndex("order_external").on(t.channel_id, t.external_reference),
     index("order_created").on(t.created_at),
+    index("order_discount").on(t.discount_id),
   ]
 )
 

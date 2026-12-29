@@ -27,6 +27,7 @@ export type PaymentResult = {
 
 export type WebhookResult = { reference: string; status: "paid" | "failed"; amount?: number } | null
 
+/** `subtotal` is what the items cost after any discount. */
 export type PayingCart = { currency: string; subtotal: number; payment_terms_days: number | null }
 
 /** Connects one payment method. GCash, PayMongo, Stripe and others each become one of these. */
@@ -72,6 +73,16 @@ export const testPayments: PaymentProvider = {
   code: "test",
   name: "Test payment (no money is taken)",
   start: async (r) => ({ reference: `test_${r.idempotency_key}`, status: "paid" }),
+  cancel: async () => {},
+  refund: async () => {},
+}
+
+/** Used by itself when a discount brings the total to zero. Shoppers never pick it. */
+export const nothingToPay: PaymentProvider = {
+  code: "free",
+  name: "Nothing to pay",
+  available: () => false,
+  start: async (r) => ({ reference: `free_${r.idempotency_key}`, status: "paid" }),
   cancel: async () => {},
   refund: async () => {},
 }

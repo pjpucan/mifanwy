@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from "./auth.ts"
 import { AddLines, MAX_QUANTITY } from "./cart.ts"
 import { CreateProduct, SetPrice, UpdateProduct } from "./catalog.ts"
 import { SavePage, SaveSection, Slug } from "./content.ts"
+import { CreateDiscount, UpdateDiscount } from "./discounts.ts"
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./images.ts"
 import { Checkout, type Orders } from "./orders.ts"
 import { CreateCompany, CreateVendor } from "./partners.ts"
@@ -12,7 +13,7 @@ import { shippingOptions } from "./schema.ts"
 const Id = z.object({ id: z.string() })
 
 /** An order without the shop's own details. */
-function forShopper({ payments, cart_id: _c, lines, ...order }: Awaited<ReturnType<Orders["get"]>>) {
+function forShopper({ payments, cart_id: _c, discount_id: _d, lines, ...order }: Awaited<ReturnType<Orders["get"]>>) {
   return {
     ...order,
     /** Where to finish paying. Null when there is nothing left to pay online. */
@@ -95,15 +96,20 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
     },
     async (req) => ({ cart: await carts.setQuantity(req.params.id, req.params.lineId, req.body.quantity) })
   )
+  app.post(
+    "/store/carts/:id/discount",
+    { schema: { ...tag("Use a discount code. Null takes it off", "cart"), params: Id, body: z.object({ code: z.string().max(60).nullable() }) } },
+    async (req) => ({ cart: await carts.setDiscount(req.params.id, req.body.code) })
+  )
   app.get(
     "/store/carts/:id/checkout-options",
     { schema: { ...tag("List delivery and payment options", "checkout"), params: Id } },
     async (req) => {
       const cart = await carts.get(req.params.id)
       return {
-        shipping: await carts.shippingFor(cart.currency, cart.subtotal),
+        shipping: await carts.shippingFor(cart),
         payment: payments
-          .availableFor({ currency: cart.currency, subtotal: cart.subtotal, payment_terms_days: cart.company?.payment_terms_days ?? null })
+          .availableFor({ currency: cart.currency, subtotal: cart.items_total, payment_terms_days: cart.company?.payment_terms_days ?? null })
           .map(({ code, name }) => ({ code, name })),
       }
     }
@@ -174,7 +180,7 @@ export function storeRoutes(app: Router, kernel: Kernel, options: { currency: st
 
 /** What staff may call. Every route names the permission it needs. */
 export function adminRoutes(app: Router, kernel: Kernel, options: { currency: string; secureCookies: boolean; storefrontUrl: string | null }) {
-  const { auth, catalog, inventory, orders, carts, content, partners } = kernel.services
+  const { auth, catalog, inventory, orders, carts, content, partners, discounts } = kernel.services
   const tag = (summary: string, tags: string) => ({ summary, tags: [`Admin: ${tags}`] })
   const cookie = { path: "/", httpOnly: true, sameSite: "strict", secure: options.secureCookies } as const
 
@@ -265,6 +271,15 @@ export function adminRoutes(app: Router, kernel: Kernel, options: { currency: st
       return { shipping_option: option }
     }
   )
+
+  app.get("/admin/discounts", { ...catalogOnly, schema: tag("List discount codes and their use", "discounts") }, async () => ({ discounts: await discounts.list() }))
+  app.post("/admin/discounts", { ...catalogOnly, schema: { ...tag("Make a discount code", "discounts"), body: CreateDiscount } }, async (req, reply) => {
+    reply.status(201)
+    return { discount: await discounts.create(options.currency, req.body) }
+  })
+  app.patch("/admin/discounts/:id", { ...catalogOnly, schema: { ...tag("Change a code's limits, or turn it off", "discounts"), params: Id, body: UpdateDiscount } }, async (req) => ({
+    discount: await discounts.update(req.params.id, req.body),
+  }))
 
   const ordersOnly = { onRequest: auth.require("orders") }
   app.get("/admin/orders", { ...ordersOnly, schema: tag("List orders", "orders") }, async () => ({ orders: await orders.list() }))

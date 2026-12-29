@@ -1,6 +1,7 @@
 "use client"
 import { type Cart, type CheckoutOptions, formatMoney, type Tax, taxInside } from "@openstall/client"
 import { type ReactNode, useId, useState, useTransition } from "react"
+import { DiscountCode } from "../../../components/discount.tsx"
 import { countries, locale } from "../../../config.ts"
 import { placeOrder } from "../../../lib/actions.ts"
 
@@ -27,7 +28,7 @@ export function CheckoutForm({ cart, options, tax }: { cart: Cart; options: Chec
   const [error, setError] = useState<string>()
   const [busy, start] = useTransition()
   const shipping = options.shipping.find((s) => s.id === shippingId)
-  const total = cart.subtotal + (shipping?.amount ?? 0)
+  const total = cart.items_total + (shipping?.amount ?? 0)
   const money = (amount: number) => formatMoney(amount, cart.currency, locale)
   const names = new Intl.DisplayNames(locale, { type: "region" })
   return (
@@ -72,7 +73,9 @@ export function CheckoutForm({ cart, options, tax }: { cart: Cart; options: Chec
         <ul className="space-y-2">{cart.lines.map((l) => (
           <li key={l.id} className="flex justify-between gap-3"><span>{l.quantity} x {l.title} <span className="text-soft">{Object.values(l.options).join(", ")}</span></span><span className="tabular-nums">{money(l.total)}</span></li>
         ))}</ul>
+        <div className="border-t border-line pt-3"><DiscountCode cart={cart} /></div>
         <dl className="space-y-1 border-t border-line pt-3">
+          {!!cart.discount?.amount && <div className="flex justify-between"><dt>Discount</dt><dd>-{money(cart.discount.amount)}</dd></div>}
           <div className="flex justify-between"><dt>Delivery</dt><dd>{shipping?.amount ? money(shipping.amount) : "Free"}</dd></div>
           <div className="flex justify-between text-lg font-semibold"><dt>Total</dt><dd>{money(total)}</dd></div>
           {tax && <div className="flex justify-between text-soft"><dt>{tax.name} included</dt><dd>{money(taxInside(total, tax))}</dd></div>}

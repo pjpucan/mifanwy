@@ -34,6 +34,17 @@ export async function setQuantity(lineId: string, quantity: number): Promise<Res
   return null
 }
 
+export async function setDiscount(code: string | null): Promise<Result> {
+  try {
+    const cart = await getCart()
+    if (cart) await store.cart.setDiscount(cart.id, code)
+  } catch (error) {
+    return problem(error)
+  }
+  revalidatePath("/", "layout")
+  return null
+}
+
 export async function placeOrder(expectedTotal: number, form: FormData): Promise<Result> {
   const text = (name: string) => String(form.get(name) ?? "").trim()
   const optional = (name: string) => text(name) || undefined

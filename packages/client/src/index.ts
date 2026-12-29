@@ -24,6 +24,12 @@ type PricedLine = {
 export type Quote = { currency: string; subtotal: number; lines: PricedLine[] }
 export type Cart = {
   id: string; currency: string; status: "open" | "completed"; subtotal: number
+  /** The discount code in use. `amount` comes off the subtotal. */
+  discount: { code: string; amount: number; free_shipping: boolean } | null
+  /** Why the code on this cart does nothing right now. */
+  discount_problem: string | null
+  /** Subtotal minus discount. */
+  items_total: number
   company: { id: string; name: string; payment_terms_days: number | null } | null
   lines: (PricedLine & {
     id: string; product_id: string; handle: string; title: string; image: string | null; for_sale: boolean
@@ -40,7 +46,7 @@ export type CheckoutOptions = {
 }
 export type CheckoutInput = {
   email: string; shipping_address: Address; shipping_option_id: string; payment_method: string
-  /** Subtotal plus shipping, as shown to the shopper. */
+  /** `items_total` of the cart plus shipping, as shown to the shopper. */
   expected_total: number
   return_url?: string
 }
@@ -50,7 +56,8 @@ export type Order = {
   payment_status: "unpaid" | "on_terms" | "on_delivery" | "paid" | "refunded"
   /** Where to finish paying, while the order waits for it. */
   payment_url: string | null
-  subtotal: number; shipping: number; total: number; shipping_name: string | null; shipping_address: Address | null
+  subtotal: number; discount: number; discount_code: string | null
+  shipping: number; total: number; shipping_name: string | null; shipping_address: Address | null
   tracking: string | null; due_at: string | null; created_at: string
   lines: (Omit<PricedLine, "variant_id"> & { id: string; title: string; sku: string; options: Record<string, string> })[]
 }
@@ -119,6 +126,8 @@ export function createStoreClient(baseUrl: string, { fetcher = fetch, headers = 
         call<{ cart: Cart }>("POST", `/carts/${id(cartId)}/lines`, { items, customization }).then(cartOf),
       setQuantity: (cartId: string, lineId: string, quantity: number) =>
         call<{ cart: Cart }>("PATCH", `/carts/${id(cartId)}/lines/${id(lineId)}`, { quantity }).then(cartOf),
+      /** Fails with a message to show when the code does not work. Null takes the code off. */
+      setDiscount: (cartId: string, code: string | null) => call<{ cart: Cart }>("POST", `/carts/${id(cartId)}/discount`, { code }).then(cartOf),
       checkoutOptions: (cartId: string) => call<CheckoutOptions>("GET", `/carts/${id(cartId)}/checkout-options`),
       checkout: (cartId: string, input: CheckoutInput) =>
         call<{ order: Order; redirect_url: string | null }>("POST", `/carts/${id(cartId)}/checkout`, input),

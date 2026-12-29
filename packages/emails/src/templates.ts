@@ -21,7 +21,7 @@ const paymentLine = ({ order, locale, money }: EmailData) => {
   if (order.payment_status !== "on_terms" || !order.due_at) return ""
   return ` Your invoice of ${money(order.total)} is due on ${order.due_at.toLocaleDateString(locale, { dateStyle: "long" })}.`
 }
-const wasPaid = (order: Order) => order.payments.some((p) => p.status === "paid" || p.status === "refunded")
+const wasPaid = (order: Order) => order.total > 0 && order.payments.some((p) => p.status === "paid" || p.status === "refunded")
 
 const words: Record<EmailKind, (data: EmailData) => Words> = {
   confirmed: (d) => ({
@@ -72,7 +72,10 @@ export function render(kind: EmailKind, data: EmailData, changes: WordChanges = 
     more: [Object.values(l.options).join(", "), l.customization_summary].filter(Boolean).join(". "),
     total: money(l.total),
   }))
-  const sums = [["Delivery", order.shipping ? money(order.shipping) : "Free"], ["Total", money(order.total)]] as const
+  const sums: [string, string][] = [
+    ...(order.discount ? [[`Discount ${order.discount_code}`, `-${money(order.discount)}`] as [string, string]] : []),
+    ["Delivery", order.shipping ? money(order.shipping) : "Free"], ["Total", money(order.total)],
+  ]
   const deliver = address
     ? [address.name, address.line1, address.line2, [address.city, address.region, address.postal_code].filter(Boolean).join(" "), address.phone].filter((x): x is string => !!x)
     : []

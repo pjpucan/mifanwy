@@ -9,6 +9,8 @@ export type InvoiceDocument = {
   seller: { name: string; trade_name: string; tax_id: string; address: string }
   buyer: { name: string; tax_id: string; address: string }
   lines: { description: string; quantity: number; unit_price: number; total: number }[]
+  /** Taken off the sum of the lines. Missing on invoices without one. */
+  discount?: { code: string; amount: number }
   /** Null when the shop does not charge the tax. `net` plus `amount` is always the total. */
   tax: { name: string; rate_bps: number; net: number; amount: number } | null
   total: number
@@ -29,6 +31,10 @@ export function invoicePage(doc: InvoiceDocument, locale: string, sample = false
   const money = (amount: number) => escape(formatMoney(amount, doc.currency, locale))
   const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" })
   const sums: [string, string, boolean?][] = [
+    ...(doc.discount ? [
+      ["Total of the items", money(doc.total + doc.discount.amount)],
+      [`Less: Discount (${doc.discount.code})`, money(doc.discount.amount)],
+    ] as [string, string][] : []),
     ...(doc.tax ? [
       [`Sales subject to ${doc.tax.name}`, money(doc.tax.net)],
       [`${doc.tax.name} (${doc.tax.rate_bps / 100}%)`, money(doc.tax.amount)],

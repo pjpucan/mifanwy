@@ -97,6 +97,7 @@ export class Invoices {
         })),
         ...(order.shipping ? [{ description: `Delivery, ${order.shipping_name}`, quantity: 1, unit_price: order.shipping, total: order.shipping }] : []),
       ],
+      ...(order.discount && { discount: { code: order.discount_code ?? "", amount: order.discount } }),
       tax: s.registered ? { name: s.tax_name, rate_bps: s.rate_bps, net: order.total - tax, amount: tax } : null,
       total: order.total,
       withholding: s.withholding_label ? { label: s.withholding_label, amount: withheld } : null,

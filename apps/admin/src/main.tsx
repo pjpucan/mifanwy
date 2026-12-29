@@ -5,6 +5,7 @@ import { addonPages } from "./addons.tsx"
 import { api, Field, type Me, Problem, useApi, useRoute } from "./lib.tsx"
 import { Customizer } from "./customizer/index.tsx"
 import { Pages } from "./pages/content.tsx"
+import { Discounts } from "./pages/discounts.tsx"
 import { OrderDetail, Orders } from "./pages/orders.tsx"
 import { Partners } from "./pages/partners.tsx"
 import { NewProduct, ProductDetail, Products } from "./pages/products.tsx"
@@ -22,6 +23,7 @@ const sections: Section[] = [
     path: "products", label: "Products", permission: "catalog",
     page: (id, me) => (id === "new" ? <NewProduct me={me} /> : id ? <ProductDetail key={id} id={id} me={me} /> : <Products />),
   },
+  { path: "discounts", label: "Discount codes", permission: "catalog", page: (_id, me) => <Discounts me={me} /> },
   { path: "pages", label: "Pages", permission: "content", fullScreen: true, page: (id, me) => (id ? <Customizer key={id} slug={id} me={me} /> : <Pages />) },
   { path: "partners", label: "Companies and vendors", permission: "partners", page: (_id, me) => <Partners me={me} /> },
   ...addonPages,

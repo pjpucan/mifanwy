@@ -50,12 +50,18 @@ export class Carts {
       // A product taken off sale stays visible here. Checkout refuses it.
       publishedOnly: false,
     })
+    const { discount, discount_problem } = await this.#kernel.services.discounts.forCart(db, { ...found.cart, subtotal, company: found.company })
     return {
       ...found.cart,
       company: found.company && {
         id: found.company.id, name: found.company.name, payment_terms_days: found.company.payment_terms_days,
       },
       subtotal,
+      discount,
+      /** Why the code on this cart does nothing right now. */
+      discount_problem,
+      /** What the items cost after the discount. Delivery comes on top. */
+      items_total: subtotal - (discount?.amount ?? 0),
       lines: lines.map((l, i) => ({
         id: saved[i]!.id,
         variant_id: l.variant_id,
@@ -136,6 +142,15 @@ export class Carts {
     return this.get(cartId)
   }
 
+  /** Null takes the code off again. */
+  async setDiscount(cartId: string, code: string | null) {
+    const found = code === null ? null : await this.#kernel.services.discounts.find(code, await this.get(cartId))
+    await this.#change(cartId, async (tx) => {
+      await tx.update(carts).set({ discount_id: found?.id ?? null }).where(eq(carts.id, cartId))
+    })
+    return this.get(cartId)
+  }
+
   /** Locks the cart, so a change cannot slip in while it is being ordered. */
   async lockOpen(tx: Db, cartId: string) {
     const [cart] = await tx.select().from(carts).where(eq(carts.id, cartId)).for("update")
@@ -151,15 +166,15 @@ export class Carts {
     })
   }
 
-  async shippingFor(currency: string, subtotal: number, db: Db = this.#kernel.db) {
+  async shippingFor(cart: { currency: string; items_total: number; discount: { free_shipping: boolean } | null }, db: Db = this.#kernel.db) {
     const rows = await db
       .select()
       .from(shippingOptions)
-      .where(and(eq(shippingOptions.currency, currency), eq(shippingOptions.active, true)))
+      .where(and(eq(shippingOptions.currency, cart.currency), eq(shippingOptions.active, true)))
       .orderBy(asc(shippingOptions.amount))
     return rows.map((o) => ({
       id: o.id, name: o.name, description: o.description,
-      amount: o.free_from !== null && subtotal >= o.free_from ? 0 : o.amount,
+      amount: cart.discount?.free_shipping || (o.free_from !== null && cart.items_total >= o.free_from) ? 0 : o.amount,
     }))
   }
 

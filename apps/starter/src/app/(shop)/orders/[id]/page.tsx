@@ -28,7 +28,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       ))}</ul>
       <div className="flex flex-wrap justify-between gap-6">
         {a && <address className="not-italic leading-relaxed">{a.name}<br />{a.line1}<br />{a.line2 && <>{a.line2}<br /></>}{a.city} {a.region} {a.postal_code}</address>}
-        <p className="text-right">Delivery {money(order.shipping)}<br /><span className="text-xl font-semibold">Total {money(order.total)}</span></p>
+        <p className="text-right">{order.discount > 0 && <>Discount {order.discount_code} -{money(order.discount)}<br /></>}Delivery {order.shipping ? money(order.shipping) : "Free"}<br /><span className="text-xl font-semibold">Total {money(order.total)}</span></p>
       </div>
       {invoices.length > 0 && (
         <section>

@@ -1,7 +1,7 @@
 import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWorkflow } from "@openstall/framework"
 import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
 import { z } from "zod"
-import type { PaymentResult, WebhookResult } from "./payments.ts"
+import { nothingToPay, type PaymentResult, type WebhookResult } from "./payments.ts"
 import { carts, channels, orderLines, orders, payments, vendors } from "./schema.ts"
 
 export const Address = z.object({
@@ -53,7 +53,7 @@ export class Orders {
    */
   async checkout(cartId: string, input: z.output<typeof Checkout>) {
     const { db, services } = this.#kernel
-    const provider = services.payments.get(input.payment_method)
+    let provider = services.payments.get(input.payment_method)
     const state: { order?: Order; terms: number | null; payment?: PaymentResult } = { terms: null }
 
     await runWorkflow("checkout", state, [
@@ -62,29 +62,33 @@ export class Orders {
         run: async () => {
           state.order = await db.transaction(async (tx) => {
             await services.carts.lockOpen(tx, cartId)
+            await services.discounts.lockForOrder(tx, cartId, input.email)
             const cart = await services.carts.get(cartId, tx)
             services.carts.requireLines(cart.lines)
             state.terms = cart.company?.payment_terms_days ?? null
-            const allowed = services.payments.availableFor({ currency: cart.currency, subtotal: cart.subtotal, payment_terms_days: state.terms })
+            const allowed = services.payments.availableFor({ currency: cart.currency, subtotal: cart.items_total, payment_terms_days: state.terms })
             if (!allowed.includes(provider)) {
               throw new CommerceError("unknown_payment_method", "That payment method is not available")
             }
-            const shipping = (await services.carts.shippingFor(cart.currency, cart.subtotal, tx)).find(
+            const shipping = (await services.carts.shippingFor(cart, tx)).find(
               (o) => o.id === input.shipping_option_id
             )
             if (!shipping) throw new CommerceError("unknown_shipping", "Choose a delivery option")
-            const total = cart.subtotal + shipping.amount
+            const total = cart.items_total + shipping.amount
             if (total > 2_147_483_647) throw new CommerceError("order_too_large", "This order is too large to place online")
             if (total !== input.expected_total) {
               throw conflict("total_changed", "The total has changed. Check the new amount and try again.")
             }
+
+            if (total === 0) provider = nothingToPay
 
             const [order] = await tx
               .insert(orders)
               .values({
                 id: newId("order"), cart_id: cartId, channel_id: cart.channel_id, email: input.email, company_id: cart.company?.id,
                 shipping_address: input.shipping_address, shipping_name: shipping.name,
-                currency: cart.currency, subtotal: cart.subtotal, shipping: shipping.amount, total,
+                currency: cart.currency, subtotal: cart.subtotal, shipping: shipping.amount,
+                ...(cart.discount && { discount_id: cart.discount_id, discount_code: cart.discount.code, discount: cart.discount.amount }), total,
               })
               .returning()
             const vendorIds = [...new Set(cart.lines.flatMap((l) => l.vendor_id ?? []))]

@@ -4,11 +4,12 @@ import { Auth } from "./auth.ts"
 import { Carts } from "./cart.ts"
 import { Catalog } from "./catalog.ts"
 import { Content } from "./content.ts"
+import { Discounts } from "./discounts.ts"
 import { diskStorage, Images, type ImageStorage } from "./images.ts"
 import { Inventory } from "./inventory.ts"
 import { Orders } from "./orders.ts"
 import { Partners } from "./partners.ts"
-import { invoiceTerms, type PaymentProvider, PaymentProviders } from "./payments.ts"
+import { invoiceTerms, nothingToPay, type PaymentProvider, PaymentProviders } from "./payments.ts"
 import { Pricing } from "./pricing.ts"
 import { adminRoutes, storeRoutes } from "./routes.ts"
 
@@ -19,6 +20,7 @@ declare module "@openstall/framework" {
     inventory: Inventory
     pricing: Pricing
     carts: Carts
+    discounts: Discounts
     orders: Orders
     payments: PaymentProviders
     content: Content
@@ -47,13 +49,14 @@ export function commerce(options: CommerceOptions): CommerceModule {
       kernel.provide("catalog", new Catalog(kernel))
       kernel.provide("inventory", new Inventory())
       kernel.provide("pricing", new Pricing())
+      kernel.provide("discounts", new Discounts(kernel))
       kernel.provide("carts", new Carts(kernel))
       kernel.provide("content", new Content(kernel))
       kernel.provide("images", new Images(options.images))
       kernel.provide("partners", new Partners(kernel))
       kernel.provide("payments", new PaymentProviders())
       kernel.provide("orders", new Orders(kernel))
-      for (const provider of [invoiceTerms, ...options.payments]) kernel.services.payments.register(provider)
+      for (const provider of [invoiceTerms, nothingToPay, ...options.payments]) kernel.services.payments.register(provider)
     },
     routes(app, kernel) {
       storeRoutes(app, kernel, options)

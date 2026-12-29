@@ -1,6 +1,7 @@
 import { formatMoney } from "@openstall/client"
 import Link from "next/link"
 import { Picture } from "../../../components/product-card.tsx"
+import { DiscountCode } from "../../../components/discount.tsx"
 import { locale } from "../../../config.ts"
 import { getCart } from "../../../lib/store.ts"
 import { Quantity } from "./quantity.tsx"
@@ -35,7 +36,10 @@ export default async function CartPage() {
         ))}
       </ul>
       <div className="mt-6 flex flex-col items-end gap-4">
-        <p className="text-xl font-semibold">Subtotal {formatMoney(cart.subtotal, cart.currency, locale)}</p>
+        <div className="w-full sm:max-w-sm"><DiscountCode cart={cart} /></div>
+        {!!cart.discount?.amount && <p>Discount -{formatMoney(cart.discount.amount, cart.currency, locale)}</p>}
+        {cart.discount?.free_shipping && <p>Free delivery</p>}
+        <p className="text-xl font-semibold">Subtotal {formatMoney(cart.items_total, cart.currency, locale)}</p>
         <Link href="/checkout" className="btn w-full sm:w-auto">Go to checkout</Link>
       </div>
     </div>

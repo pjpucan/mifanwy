@@ -133,6 +133,13 @@ Canceling a paid order refunds it.
 `apps/server/src/config.ts`. Return `pending` with a `redirect_url`, and confirm the payment in
 `webhook`, which must check the gateway's signature. Its address is `/webhooks/payments/<code>`.
 
+## Discount codes
+
+Staff make codes in the admin, for a percentage, an amount or free delivery. A code can need a
+smallest order, run between two dates, stop after a number of uses, or work once per buyer. One
+code works at a time, on the whole cart, and not together with company prices. The store pays for the
+discount: a vendor is still owed the share of the full price. An order that comes to zero skips payment.
+
 ## Order emails
 
 Set `SMTP_URL` and `EMAIL_FROM` in `apps/server/.env`. Any mail service that gives you SMTP
@@ -182,7 +189,7 @@ TEST_DATABASE_URL=postgres://localhost:5432/commerce_test pnpm test   # erases t
 
 ## Not built yet
 
-Discount codes, shopper accounts, partial shipments, returns,
+Shopper accounts, partial shipments, returns,
 courier booking, a POS screen, syncing with Shopee, Lazada and TikTok Shop, vendor
 logins, and many shops on one installation. The packages run as TypeScript source and are not
 on npm.

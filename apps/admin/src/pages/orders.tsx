@@ -62,6 +62,7 @@ export function OrderDetail({ id }: { id: string }) {
                 <td className="text-right">{money(l.total, o.currency)}</td>
               </tr>
             ))}
+            {o.discount_code && <tr><td colSpan={4} className="text-right text-soft">Discount code {o.discount_code}</td><td className="text-right">{o.discount ? `-${money(o.discount, o.currency)}` : "Free delivery"}</td></tr>}
             <tr><td colSpan={4} className="text-right text-soft">{o.shipping_name ? `${o.shipping_name} delivery` : "No delivery"}</td><td className="text-right">{money(o.shipping, o.currency)}</td></tr>
             <tr className="font-semibold"><td colSpan={4} className="text-right">Total</td><td className="text-right">{money(o.total, o.currency)}</td></tr>
           </tbody>

@@ -80,6 +80,7 @@ export function Loading({ of }: { of: { isPending: boolean; error: Error | null 
 }
 
 const tones: Record<string, string> = {
+  active: "bg-emerald-50 text-emerald-900", "not started": "bg-sky-50 text-sky-900",
   confirmed: "bg-emerald-50 text-emerald-900", paid: "bg-emerald-50 text-emerald-900", published: "bg-emerald-50 text-emerald-900",
   sent: "bg-emerald-50 text-emerald-900", waiting: "bg-amber-100 text-amber-900", failed: "bg-red-50 text-red-800",
   picked: "bg-emerald-50 text-emerald-900", shipped: "bg-sky-50 text-sky-900", on_terms: "bg-sky-50 text-sky-900", on_delivery: "bg-sky-50 text-sky-900",
