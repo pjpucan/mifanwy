@@ -2,8 +2,8 @@
  * Takes GCash, Maya, QR Ph and cards through PayMongo's own checkout page, so card numbers
  * never reach your server. API: https://docs.paymongo.com/reference/checkout-session-resource
  */
-import type { PaymentProvider, WebhookResult } from "@openstall/commerce"
-import { CommerceError } from "@openstall/framework"
+import type { PaymentProvider, WebhookResult } from "@mifanwy/commerce"
+import { CommerceError } from "@mifanwy/framework"
 import { createHmac, timingSafeEqual } from "node:crypto"
 
 const labels = {

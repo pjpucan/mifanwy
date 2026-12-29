@@ -1,4 +1,4 @@
-import { type Kernel, newId, notFound } from "@openstall/framework"
+import { type Kernel, newId, notFound } from "@mifanwy/framework"
 import { and, asc, eq, sql } from "drizzle-orm"
 import type { EmailSender } from "./index.ts"
 import { type EmailKind, emails } from "./schema.ts"

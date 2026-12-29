@@ -1,5 +1,5 @@
 "use client"
-import { type Cart, type CheckoutOptions, formatMoney, type Tax, taxInside } from "@openstall/client"
+import { type Cart, type CheckoutOptions, formatMoney, type Tax, taxInside } from "@mifanwy/client"
 import { type ReactNode, useId, useState, useTransition } from "react"
 import { DiscountCode } from "../../../components/discount.tsx"
 import { countries, locale } from "../../../config.ts"

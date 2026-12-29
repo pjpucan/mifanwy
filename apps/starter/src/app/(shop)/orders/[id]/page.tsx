@@ -1,4 +1,4 @@
-import { formatMoney } from "@openstall/client"
+import { formatMoney } from "@mifanwy/client"
 import { locale } from "../../../../config.ts"
 import { PayLater } from "./pay-later.tsx"
 import { getInvoices, getOrder, orNotFound } from "../../../../lib/store.ts"

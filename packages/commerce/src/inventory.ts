@@ -1,4 +1,4 @@
-import { conflict, type Db, newId, notFound } from "@openstall/framework"
+import { conflict, type Db, newId, notFound } from "@mifanwy/framework"
 import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import { orderLines, reservations, stock, variants } from "./schema.ts"
 

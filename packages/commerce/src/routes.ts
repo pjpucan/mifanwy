@@ -1,4 +1,4 @@
-import { CommerceError, type Kernel, newId, type Router } from "@openstall/framework"
+import { CommerceError, type Kernel, newId, type Router } from "@mifanwy/framework"
 import { z } from "zod"
 import { SESSION_COOKIE } from "./auth.ts"
 import { AddLines, MAX_QUANTITY } from "./cart.ts"

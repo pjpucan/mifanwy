@@ -1,5 +1,5 @@
-import { cashOnDelivery, schema } from "@openstall/commerce"
-import { type Email, orderEmails, smtp } from "@openstall/emails"
+import { cashOnDelivery, schema } from "@mifanwy/commerce"
+import { type Email, orderEmails, smtp } from "@mifanwy/emails"
 import { eq, sql } from "drizzle-orm"
 import type { AddressInfo } from "node:net"
 import { SMTPServer } from "smtp-server"

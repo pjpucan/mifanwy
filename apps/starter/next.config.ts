@@ -4,7 +4,7 @@ const admins = (process.env.ADMIN_ORIGINS ?? "http://localhost:4000 http://local
 const frames = (who: string) => [{ key: "Content-Security-Policy", value: `frame-ancestors ${who}` }]
 
 const config: NextConfig = {
-  transpilePackages: ["@openstall/client", "@openstall/commerce", "@openstall/starter-sections"],
+  transpilePackages: ["@mifanwy/client", "@mifanwy/commerce", "@mifanwy/starter-sections"],
   poweredByHeader: false,
   // `pnpm typecheck` checks the types of every package at once.
   typescript: { ignoreBuildErrors: true },

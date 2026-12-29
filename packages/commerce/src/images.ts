@@ -1,4 +1,4 @@
-import { CommerceError, newId } from "@openstall/framework"
+import { CommerceError, newId } from "@mifanwy/framework"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import sharp from "sharp"

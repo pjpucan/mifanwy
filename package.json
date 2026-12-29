@@ -1,16 +1,16 @@
 {
-  "name": "openstall", "license": "MIT",
+  "name": "mifanwy", "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.1",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "setup": "pnpm --filter @openstall/server run setup",
+    "setup": "pnpm --filter @mifanwy/server run setup",
     "dev": "pnpm -r --parallel run dev",
-    "start": "pnpm --filter @openstall/server --filter @openstall/starter --parallel run start",
-    "dev:server": "pnpm --filter @openstall/server run dev",
+    "start": "pnpm --filter @mifanwy/server --filter @mifanwy/starter --parallel run start",
+    "dev:server": "pnpm --filter @mifanwy/server run dev",
     "test": "vitest run",
-    "build": "pnpm --filter @openstall/admin --filter @openstall/starter run build",
+    "build": "pnpm --filter @mifanwy/admin --filter @mifanwy/starter run build",
     "typecheck": "pnpm -r run typecheck",
     "migrations": "pnpm -r run migrations"
   },

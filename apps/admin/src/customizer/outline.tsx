@@ -1,4 +1,4 @@
-import type { Block, BlockType, Section, SectionType } from "@openstall/commerce/sections"
+import type { Block, BlockType, Section, SectionType } from "@mifanwy/commerce/sections"
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core"
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"

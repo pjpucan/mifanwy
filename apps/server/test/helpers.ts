@@ -1,7 +1,7 @@
-import { type ImageStorage, type PaymentProvider, testPayments } from "@openstall/commerce"
-import { type CommerceModule, connect } from "@openstall/framework"
-import { starterSections } from "@openstall/starter-sections"
-import { warehouse } from "@openstall/warehouse"
+import { type ImageStorage, type PaymentProvider, testPayments } from "@mifanwy/commerce"
+import { type CommerceModule, connect } from "@mifanwy/framework"
+import { starterSections } from "@mifanwy/starter-sections"
+import { warehouse } from "@mifanwy/warehouse"
 import { createHmac } from "node:crypto"
 import { createApp } from "../src/app.ts"
 
@@ -21,7 +21,7 @@ export function fakeGateway() {
     async refund(reference) { calls.refund.push(reference) },
     async webhook(rawBody, headers) {
       if (headers["x-signature"] !== sign(rawBody.toString())) {
-        const { CommerceError } = await import("@openstall/framework")
+        const { CommerceError } = await import("@mifanwy/framework")
         throw new CommerceError("bad_signature", "Signature does not match", 401)
       }
       return JSON.parse(rawBody.toString())

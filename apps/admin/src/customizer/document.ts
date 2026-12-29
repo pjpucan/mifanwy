@@ -1,4 +1,4 @@
-import { type Block, blankSettings, type BlockType, type Section, type SectionType } from "@openstall/commerce/sections"
+import { type Block, blankSettings, type BlockType, type Section, type SectionType } from "@mifanwy/commerce/sections"
 import { useState } from "react"
 
 /** Everything the customizer edits: one page and the store-wide settings. */

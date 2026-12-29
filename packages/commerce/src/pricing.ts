@@ -1,4 +1,4 @@
-import { CommerceError, type Db, notFound } from "@openstall/framework"
+import { CommerceError, type Db, notFound } from "@mifanwy/framework"
 import { and, eq, inArray, isNull, or } from "drizzle-orm"
 import { prices, products, variants } from "./schema.ts"
 

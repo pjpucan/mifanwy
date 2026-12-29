@@ -1,6 +1,6 @@
-import { formatMoney } from "@openstall/client"
-import type { Services } from "@openstall/framework"
-import { readableOn } from "@openstall/commerce/sections"
+import { formatMoney } from "@mifanwy/client"
+import type { Services } from "@mifanwy/framework"
+import { readableOn } from "@mifanwy/commerce/sections"
 import type { EmailKind } from "./schema.ts"
 
 export type Order = Awaited<ReturnType<Services["orders"]["get"]>>

@@ -1,10 +1,10 @@
-import { cashOnDelivery, diskStorage, type PaymentProvider, testPayments } from "@openstall/commerce"
-import type { CommerceModule } from "@openstall/framework"
-import { orderEmails, smtp } from "@openstall/emails"
-import { invoices } from "@openstall/invoices"
-import { payMongo, payMongoMethods } from "@openstall/paymongo"
-import { starterSections } from "@openstall/starter-sections"
-import { warehouse } from "@openstall/warehouse"
+import { cashOnDelivery, diskStorage, type PaymentProvider, testPayments } from "@mifanwy/commerce"
+import type { CommerceModule } from "@mifanwy/framework"
+import { orderEmails, smtp } from "@mifanwy/emails"
+import { invoices } from "@mifanwy/invoices"
+import { payMongo, payMongoMethods } from "@mifanwy/paymongo"
+import { starterSections } from "@mifanwy/starter-sections"
+import { warehouse } from "@mifanwy/warehouse"
 import { z } from "zod"
 
 const Env = z.object({

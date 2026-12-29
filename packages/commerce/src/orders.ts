@@ -1,4 +1,4 @@
-import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWorkflow } from "@openstall/framework"
+import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWorkflow } from "@mifanwy/framework"
 import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { nothingToPay, type PaymentResult, type WebhookResult } from "./payments.ts"
@@ -27,7 +27,7 @@ export const Checkout = z.object({
 
 type Order = typeof orders.$inferSelect
 
-declare module "@openstall/framework" {
+declare module "@mifanwy/framework" {
   interface Events {
     /** Paid, or accepted on invoice terms. Work on the order can start. */
     "order.confirmed": { order_id: string }

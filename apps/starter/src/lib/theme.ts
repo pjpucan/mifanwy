@@ -1,5 +1,5 @@
-import { contrast, readableOn } from "@openstall/commerce/sections"
-import type { SiteData } from "@openstall/starter-sections"
+import { contrast, readableOn } from "@mifanwy/commerce/sections"
+import type { SiteData } from "@mifanwy/starter-sections"
 import type { CSSProperties } from "react"
 
 const fonts = {

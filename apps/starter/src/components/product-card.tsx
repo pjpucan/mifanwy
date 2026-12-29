@@ -1,4 +1,4 @@
-import { formatMoney, imageUrl, type ProductSummary } from "@openstall/client"
+import { formatMoney, imageUrl, type ProductSummary } from "@mifanwy/client"
 import Link from "next/link"
 import { apiUrl, locale } from "../config.ts"
 

@@ -1,8 +1,8 @@
 {
-  "name": "@openstall/starter", "version": "0.1.0", "private": true, "type": "module", "license": "MIT",
+  "name": "@mifanwy/starter", "version": "0.1.0", "private": true, "type": "module", "license": "MIT",
   "scripts": { "dev": "next dev --port 3000", "build": "next build", "start": "next start --port 3000", "typecheck": "next typegen && tsc -p ." },
   "dependencies": {
-    "@openstall/client": "workspace:*", "@openstall/commerce": "workspace:*", "@openstall/starter-sections": "workspace:*",
+    "@mifanwy/client": "workspace:*", "@mifanwy/commerce": "workspace:*", "@mifanwy/starter-sections": "workspace:*",
     "@fontsource-variable/instrument-sans": "^6.0.0", "@fontsource-variable/nunito": "^6.0.1", "@fontsource-variable/source-serif-4": "^6.0.2",
     "next": "^16.5.3", "react": "^19.3.1", "react-dom": "^19.3.1"
   },

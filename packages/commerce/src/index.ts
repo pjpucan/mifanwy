@@ -1,4 +1,4 @@
-import type { CommerceModule } from "@openstall/framework"
+import type { CommerceModule } from "@mifanwy/framework"
 import { fileURLToPath } from "node:url"
 import { Auth } from "./auth.ts"
 import { Carts } from "./cart.ts"
@@ -13,7 +13,7 @@ import { invoiceTerms, nothingToPay, type PaymentProvider, PaymentProviders } fr
 import { Pricing } from "./pricing.ts"
 import { adminRoutes, storeRoutes } from "./routes.ts"
 
-declare module "@openstall/framework" {
+declare module "@mifanwy/framework" {
   interface Services {
     auth: Auth
     catalog: Catalog

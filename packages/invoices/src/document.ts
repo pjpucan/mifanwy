@@ -1,4 +1,4 @@
-import { formatMoney } from "@openstall/client"
+import { formatMoney } from "@mifanwy/client"
 
 export type InvoiceDocument = {
   title: string

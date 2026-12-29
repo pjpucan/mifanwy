@@ -1,5 +1,5 @@
-import { commerce, type ImageStorage, type PaymentProvider } from "@openstall/commerce"
-import { CommerceError, type CommerceModule, type Connection, Kernel } from "@openstall/framework"
+import { commerce, type ImageStorage, type PaymentProvider } from "@mifanwy/commerce"
+import { CommerceError, type CommerceModule, type Connection, Kernel } from "@mifanwy/framework"
 import cookie from "@fastify/cookie"
 import cors from "@fastify/cors"
 import rateLimit from "@fastify/rate-limit"
@@ -72,7 +72,7 @@ export async function createApp(db: Connection["db"], options: AppOptions) {
     },
   })
   await app.register(swagger, {
-    openapi: { info: { title: "Openstall API", version: "0.1.0" } },
+    openapi: { info: { title: "Mifanwy API", version: "0.1.0" } },
     transform: jsonSchemaTransform,
   })
   await app.register(docs, { routePrefix: "/docs" })

@@ -1,5 +1,5 @@
 "use client"
-import type { Cart } from "@openstall/client"
+import type { Cart } from "@mifanwy/client"
 import { useState, useTransition } from "react"
 import { setDiscount } from "../lib/actions.ts"
 

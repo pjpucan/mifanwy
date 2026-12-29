@@ -1,5 +1,5 @@
-import { cashOnDelivery } from "@openstall/commerce"
-import { invoices } from "@openstall/invoices"
+import { cashOnDelivery } from "@mifanwy/commerce"
+import { invoices } from "@mifanwy/invoices"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { startTestStore, type TestStore } from "./helpers.ts"
 

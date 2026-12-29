@@ -38,7 +38,7 @@ importers:
       '@fontsource-variable/instrument-sans':
         specifier: ^5.0.0
         version: 5.3.1
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../../packages/commerce
       '@tanstack/react-query':
@@ -87,25 +87,25 @@ importers:
       '@fastify/swagger':
         specifier: ^9.10.0
         version: 9.10.0
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../../packages/commerce
-      '@openstall/emails':
+      '@mifanwy/emails':
         specifier: workspace:*
         version: link:../../packages/emails
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../../packages/framework
-      '@openstall/invoices':
+      '@mifanwy/invoices':
         specifier: workspace:*
         version: link:../../packages/invoices
-      '@openstall/paymongo':
+      '@mifanwy/paymongo':
         specifier: workspace:*
         version: link:../../packages/paymongo
-      '@openstall/starter-sections':
+      '@mifanwy/starter-sections':
         specifier: workspace:*
         version: link:../../packages/starter-sections
-      '@openstall/warehouse':
+      '@mifanwy/warehouse':
         specifier: workspace:*
         version: link:../../packages/warehouse
       '@scalar/fastify-api-reference':
@@ -142,13 +142,13 @@ importers:
       '@fontsource-variable/source-serif-4':
         specifier: ^6.0.2
         version: 6.0.2
-      '@openstall/client':
+      '@mifanwy/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../../packages/commerce
-      '@openstall/starter-sections':
+      '@mifanwy/starter-sections':
         specifier: workspace:*
         version: link:../../packages/starter-sections
       next:
@@ -181,7 +181,7 @@ importers:
       '@fastify/cookie':
         specifier: ^11.1.6
         version: 11.1.6
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
       drizzle-orm:
@@ -202,13 +202,13 @@ importers:
 
   packages/emails:
     dependencies:
-      '@openstall/client':
+      '@mifanwy/client':
         specifier: workspace:*
         version: link:../client
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
       drizzle-orm:
@@ -245,13 +245,13 @@ importers:
 
   packages/invoices:
     dependencies:
-      '@openstall/client':
+      '@mifanwy/client':
         specifier: workspace:*
         version: link:../client
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
       drizzle-orm:
@@ -266,28 +266,28 @@ importers:
 
   packages/paymongo:
     dependencies:
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
 
   packages/starter-sections:
     dependencies:
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
 
   packages/warehouse:
     dependencies:
-      '@openstall/commerce':
+      '@mifanwy/commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@openstall/framework':
+      '@mifanwy/framework':
         specifier: workspace:*
         version: link:../framework
       drizzle-orm:

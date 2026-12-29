@@ -1,4 +1,4 @@
-import type { FromPreview, ToPreview } from "@openstall/commerce/sections"
+import type { FromPreview, ToPreview } from "@mifanwy/commerce/sections"
 import { useEffect, useRef, useState } from "react"
 
 const DESKTOP = 1280

@@ -1,4 +1,4 @@
-import { type Block, blankSettings, type FromPreview, type PageContent, type Section, type SectionType, withDefaults } from "@openstall/commerce/sections"
+import { type Block, blankSettings, type FromPreview, type PageContent, type Section, type SectionType, withDefaults } from "@mifanwy/commerce/sections"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { api, Field, go, Loading, type Me, Page, Problem, Status, useApi } from "../lib.tsx"

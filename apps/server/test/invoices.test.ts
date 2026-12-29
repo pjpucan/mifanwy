@@ -1,5 +1,5 @@
-import { cashOnDelivery, schema } from "@openstall/commerce"
-import { type InvoiceSettings, invoices } from "@openstall/invoices"
+import { cashOnDelivery, schema } from "@mifanwy/commerce"
+import { type InvoiceSettings, invoices } from "@mifanwy/invoices"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { startTestStore, type TestStore } from "./helpers.ts"

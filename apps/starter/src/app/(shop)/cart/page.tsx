@@ -1,4 +1,4 @@
-import { formatMoney } from "@openstall/client"
+import { formatMoney } from "@mifanwy/client"
 import Link from "next/link"
 import { Picture } from "../../../components/product-card.tsx"
 import { DiscountCode } from "../../../components/discount.tsx"

@@ -1,4 +1,4 @@
-import { StoreError } from "@openstall/client"
+import { StoreError } from "@mifanwy/client"
 import { store } from "../../../../../../lib/store.ts"
 
 /** Passes the invoice page on, so shoppers never need the address of the API. */

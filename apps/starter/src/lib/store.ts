@@ -1,6 +1,6 @@
 import "server-only"
-import { createStoreClient, StoreError } from "@openstall/client"
-import type { SiteData } from "@openstall/starter-sections"
+import { createStoreClient, StoreError } from "@mifanwy/client"
+import type { SiteData } from "@mifanwy/starter-sections"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import { cache } from "react"

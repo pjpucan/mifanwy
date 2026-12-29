@@ -1,4 +1,4 @@
-# Openstall
+# Mifanwy
 
 A headless, API-first commerce backend with its own admin and a page customizer.
 Developers write the sections and blocks. Sellers arrange and edit them on a live preview,
@@ -42,7 +42,7 @@ pnpm start
 ## Use it from a storefront
 
 ```ts
-import { createStoreClient, formatMoney } from "@openstall/client"
+import { createStoreClient, formatMoney } from "@mifanwy/client"
 
 const store = createStoreClient("http://localhost:4000")
 const tee = await store.products.get("everyday-tee")

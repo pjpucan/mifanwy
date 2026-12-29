@@ -1,5 +1,5 @@
-import { cashOnDelivery } from "@openstall/commerce"
-import { payMongo } from "@openstall/paymongo"
+import { cashOnDelivery } from "@mifanwy/commerce"
+import { payMongo } from "@mifanwy/paymongo"
 import { sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { startFakePayMongo } from "./fake-paymongo.ts"

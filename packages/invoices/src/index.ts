@@ -1,5 +1,5 @@
-import type {} from "@openstall/commerce"
-import type { CommerceModule } from "@openstall/framework"
+import type {} from "@mifanwy/commerce"
+import type { CommerceModule } from "@mifanwy/framework"
 import type { FastifyReply } from "fastify"
 import { fileURLToPath } from "node:url"
 import { z } from "zod"
@@ -8,7 +8,7 @@ import type { invoices as table } from "./schema.ts"
 import { Invoices, Settings } from "./service.ts"
 import { anywhere, countries, type Country } from "./settings.ts"
 
-declare module "@openstall/framework" {
+declare module "@mifanwy/framework" {
   interface Services {
     invoices: Invoices
   }

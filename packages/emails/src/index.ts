@@ -1,12 +1,12 @@
-import type {} from "@openstall/commerce"
-import type { CommerceModule } from "@openstall/framework"
+import type {} from "@mifanwy/commerce"
+import type { CommerceModule } from "@mifanwy/framework"
 import { createTransport } from "nodemailer"
 import { fileURLToPath } from "node:url"
 import { z } from "zod"
 import { emails as table } from "./schema.ts"
 import { type EmailOptions, OrderEmails } from "./service.ts"
 
-declare module "@openstall/framework" {
+declare module "@mifanwy/framework" {
   interface Services {
     emails: OrderEmails
   }

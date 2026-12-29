@@ -1,4 +1,4 @@
-import { type Kernel, newId, notFound } from "@openstall/framework"
+import { type Kernel, newId, notFound } from "@mifanwy/framework"
 import { asc, eq } from "drizzle-orm"
 import { z } from "zod"
 import { companies, priceGroups, products, vendors } from "./schema.ts"
