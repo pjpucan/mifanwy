@@ -1,0 +1,309 @@
+import { CommerceError, conflict, type Db, type Kernel, newId, notFound, runWorkflow } from "@commerce/framework"
+import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
+import { z } from "zod"
+import type { PaymentResult } from "./payments.ts"
+import { carts, orderLines, orders, payments, vendors } from "./schema.ts"
+
+export const Address = z.object({
+  name: z.string().trim().min(1).max(120),
+  phone: z.string().trim().max(40).optional(),
+  line1: z.string().trim().min(1).max(200),
+  line2: z.string().trim().max(200).optional(),
+  city: z.string().trim().min(1).max(100),
+  region: z.string().trim().max(100).optional(),
+  postal_code: z.string().trim().min(1).max(20),
+  country: z.string().trim().length(2).toUpperCase(),
+})
+
+export const Checkout = z.object({
+  email: z.email().max(200),
+  shipping_address: Address,
+  shipping_option_id: z.string(),
+  payment_method: z.string(),
+  /** The total the shopper saw. Checkout stops if prices changed since. */
+  expected_total: z.number().int().min(0),
+  return_url: z.url({ protocol: /^https?$/ }).optional(),
+})
+
+type Order = typeof orders.$inferSelect
+
+declare module "@commerce/framework" {
+  interface Events {
+    /** Paid, or accepted on invoice terms. Work on the order can start. */
+    "order.confirmed": { order_id: string }
+    "order.canceled": { order_id: string }
+    "order.shipped": { order_id: string }
+    /** Money arrived for an order that was already canceled. It needs a refund. */
+    "payment.after_cancel": { order_id: string }
+  }
+}
+
+export class Orders {
+  #kernel: Kernel
+  constructor(kernel: Kernel) {
+    this.#kernel = kernel
+  }
+
+  /**
+   * Turns a cart into an order. The gateway call sits between two transactions, because a
+   * database transaction must not stay open while waiting for another company's server.
+   */
+  async checkout(cartId: string, input: z.output<typeof Checkout>) {
+    const { db, services } = this.#kernel
+    const provider = services.payments.get(input.payment_method)
+    const state: { order?: Order; terms: number | null; payment?: PaymentResult } = { terms: null }
+
+    await runWorkflow("checkout", state, [
+      {
+        name: "create the order and hold its stock",
+        run: async () => {
+          state.order = await db.transaction(async (tx) => {
+            await services.carts.lockOpen(tx, cartId)
+            const cart = await services.carts.get(cartId, tx)
+            services.carts.requireLines(cart.lines)
+            state.terms = cart.company?.payment_terms_days ?? null
+            const allowed = services.payments.availableFor({ currency: cart.currency, payment_terms_days: state.terms })
+            if (!allowed.includes(provider)) {
+              throw new CommerceError("unknown_payment_method", "That payment method is not available")
+            }
+            const shipping = (await services.carts.shippingFor(cart.currency, cart.subtotal, tx)).find(
+              (o) => o.id === input.shipping_option_id
+            )
+            if (!shipping) throw new CommerceError("unknown_shipping", "Choose a delivery option")
+            const total = cart.subtotal + shipping.amount
+            if (total > 2_147_483_647) throw new CommerceError("order_too_large", "This order is too large to place online")
+            if (total !== input.expected_total) {
+              throw conflict("total_changed", "The total has changed. Check the new amount and try again.")
+            }
+
+            const [order] = await tx
+              .insert(orders)
+              .values({
+                id: newId("order"), cart_id: cartId, email: input.email, company_id: cart.company?.id,
+                shipping_address: input.shipping_address, shipping_name: shipping.name,
+                currency: cart.currency, subtotal: cart.subtotal, shipping: shipping.amount, total,
+              })
+              .returning()
+            const vendorIds = [...new Set(cart.lines.flatMap((l) => l.vendor_id ?? []))]
+            const sellers = vendorIds.length
+              ? await tx.select().from(vendors).where(inArray(vendors.id, vendorIds))
+              : []
+            const lines = cart.lines.map((l) => ({
+              id: newId("oline"), order_id: order!.id, variant_id: l.variant_id, vendor_id: l.vendor_id,
+              commission_bps: sellers.find((v) => v.id === l.vendor_id)?.commission_bps ?? 0,
+              title: l.title, sku: l.sku, options: l.options, quantity: l.quantity, unit_price: l.unit_price,
+              customization: l.customization, customization_unit_price: l.customization_unit_price,
+              customization_summary: l.customization_summary, total: l.total,
+            }))
+            await tx.insert(orderLines).values(lines)
+            await services.inventory.reserve(tx, lines.map((l) => ({ ...l, order_line_id: l.id })))
+            await tx.update(carts).set({ status: "completed" }).where(eq(carts.id, cartId))
+            return order!
+          })
+        },
+        undo: async () => {
+          await db.transaction((tx) => this.#cancel(tx, state.order!.id))
+        },
+      },
+      {
+        name: "start the payment",
+        run: async () => {
+          const order = state.order!
+          state.payment = await provider.start({
+            idempotency_key: order.id, order_id: order.id, order_number: order.number, amount: order.total,
+            currency: order.currency, email: order.email, payment_terms_days: state.terms, return_url: input.return_url,
+          })
+        },
+        undo: () => {
+          const { reference, status } = state.payment!
+          return status === "paid" ? provider.refund(reference, state.order!.total) : provider.cancel(reference)
+        },
+      },
+      {
+        name: "record the payment",
+        run: async () => {
+          const { reference, status } = state.payment!
+          const order = state.order!
+          await db.transaction(async (tx) => {
+            await tx.insert(payments).values({
+              id: newId("pay"), order_id: order.id, provider: provider.code, reference, amount: order.total, status,
+            })
+            if (status !== "pending") await this.#confirm(tx, order.id, status, state.terms)
+          })
+        },
+      },
+    ])
+    return { order: await this.get(state.order!.id), redirect_url: state.payment!.redirect_url ?? null }
+  }
+
+  async #confirm(tx: Db, orderId: string, payment: "paid" | "on_terms", terms: number | null) {
+    const [order] = await tx
+      .update(orders)
+      .set({
+        status: "confirmed", payment_status: payment,
+        due_at: payment === "on_terms" ? sql`now() + make_interval(days => ${terms ?? 0})` : null,
+      })
+      .where(and(eq(orders.id, orderId), eq(orders.status, "pending")))
+      .returning()
+    if (order) await this.#kernel.emit(tx, "order.confirmed", { order_id: orderId })
+    return order
+  }
+
+  async #cancel(tx: Db, orderId: string) {
+    const order = await this.#lock(tx, orderId)
+    if (order.status === "shipped") throw conflict("already_shipped", "This order has already shipped")
+    if (order.status === "canceled") return
+    await tx.update(orders).set({ status: "canceled" }).where(eq(orders.id, orderId))
+    // Nobody paid yet, so the shopper gets the cart back and can try another way to pay.
+    if (order.status === "pending") {
+      await tx.update(carts).set({ status: "open" }).where(eq(carts.id, order.cart_id))
+    }
+    await this.#kernel.services.inventory.settle(tx, orderId, "release")
+    await this.#kernel.emit(tx, "order.canceled", { order_id: orderId })
+  }
+
+  /** Handles a gateway's message. The same message can arrive twice without harm. */
+  async receiveWebhook(providerCode: string, rawBody: Buffer, headers: Record<string, string | string[] | undefined>) {
+    const provider = this.#kernel.services.payments.get(providerCode)
+    if (!provider.webhook) throw notFound("Webhook")
+    const result = await provider.webhook(rawBody, headers)
+    if (!result) return
+    await this.#kernel.db.transaction(async (tx) => {
+      const [found] = await tx
+        .select({ order_id: payments.order_id })
+        .from(payments)
+        .where(and(eq(payments.provider, providerCode), eq(payments.reference, result.reference)))
+      // A 404 makes the gateway retry, which covers a message that beats our own record.
+      if (!found) throw notFound("Payment")
+      // The order is always locked before its payment, here and in cancel, to avoid deadlocks.
+      const order = await this.#lock(tx, found.order_id)
+      const [payment] = await tx
+        .select()
+        .from(payments)
+        .where(and(eq(payments.provider, providerCode), eq(payments.reference, result.reference)))
+        .for("update")
+      if (!payment || payment.status === "paid" || payment.status === "refunded") return
+      if (result.status === "failed") {
+        await tx.update(payments).set({ status: "failed" }).where(eq(payments.id, payment.id))
+        return
+      }
+      if (result.amount !== undefined && result.amount !== payment.amount) {
+        throw conflict("wrong_amount", `Expected ${payment.amount} but the gateway reported ${result.amount}`)
+      }
+      await tx.update(payments).set({ status: "paid" }).where(eq(payments.id, payment.id))
+      if (order.status === "canceled") {
+        await tx.update(orders).set({ payment_status: "paid" }).where(eq(orders.id, order.id))
+        await this.#kernel.emit(tx, "payment.after_cancel", { order_id: order.id })
+      } else {
+        await this.#confirm(tx, order.id, "paid", null)
+      }
+    })
+  }
+
+  async #lock(tx: Db, orderId: string) {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update")
+    if (!order) throw notFound("Order")
+    return order
+  }
+
+  /** Cancels an order that has not shipped, and refunds it if it was paid. */
+  async cancel(orderId: string) {
+    const { db, services } = this.#kernel
+    await db.transaction((tx) => this.#cancel(tx, orderId))
+    // Stock is back and the order is closed even if the refund fails. Calling cancel again
+    // retries the refund, and gateways ignore a repeat for the same reference.
+    for (const payment of (await this.get(orderId)).payments) {
+      const provider = services.payments.get(payment.provider)
+      if (payment.status === "paid") await provider.refund(payment.reference, payment.amount)
+      else if (payment.status === "pending" || payment.status === "on_terms") await provider.cancel(payment.reference)
+      else continue
+      const refunded = payment.status === "paid"
+      await db.transaction(async (tx) => {
+        await this.#lock(tx, orderId)
+        await tx
+          .update(payments)
+          .set({ status: refunded ? "refunded" : "failed" })
+          .where(and(eq(payments.id, payment.id), eq(payments.status, payment.status)))
+        await tx
+          .update(orders)
+          .set({ payment_status: refunded ? "refunded" : "unpaid", due_at: null })
+          .where(and(eq(orders.id, orderId), refunded ? undefined : ne(orders.payment_status, "paid")))
+      })
+    }
+    return this.get(orderId)
+  }
+
+  async ship(orderId: string, tracking: string | null) {
+    await this.#kernel.db.transaction(async (tx) => {
+      const order = await this.#lock(tx, orderId)
+      if (order.status !== "confirmed") throw conflict("cannot_ship", `An order that is ${order.status} cannot ship`)
+      await tx.update(orders).set({ status: "shipped", tracking }).where(eq(orders.id, orderId))
+      await this.#kernel.services.inventory.settle(tx, orderId, "ship")
+      await this.#kernel.emit(tx, "order.shipped", { order_id: orderId })
+    })
+    return this.get(orderId)
+  }
+
+  /** Records that an invoice was paid outside a gateway, such as by bank transfer. */
+  async markInvoicePaid(orderId: string) {
+    await this.#kernel.db.transaction(async (tx) => {
+      const order = await this.#lock(tx, orderId)
+      if (order.payment_status !== "on_terms" || order.status === "canceled") {
+        throw conflict("not_on_terms", "This order has no open invoice")
+      }
+      await tx.update(orders).set({ payment_status: "paid" }).where(eq(orders.id, orderId))
+      await tx
+        .update(payments)
+        .set({ status: "paid" })
+        .where(and(eq(payments.order_id, orderId), eq(payments.status, "on_terms")))
+    })
+    return this.get(orderId)
+  }
+
+  /** Cancels orders nobody paid for, so their stock can be sold. */
+  async expireUnpaid(olderThanMinutes: number) {
+    const stale = await this.#kernel.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(eq(orders.status, "pending"), lt(orders.created_at, sql`now() - make_interval(mins => ${olderThanMinutes})`))
+      )
+      .limit(100)
+    for (const { id } of stale) {
+      await this.cancel(id).catch((error) => console.error(`Could not expire order ${id}:`, error))
+    }
+    return stale.length
+  }
+
+  async list() {
+    return this.#kernel.db.select().from(orders).orderBy(desc(orders.created_at)).limit(200)
+  }
+
+  async get(id: string) {
+    const db = this.#kernel.db
+    const [order] = await db.select().from(orders).where(eq(orders.id, id))
+    if (!order) throw notFound("Order")
+    const [lines, paid] = await Promise.all([
+      db.select().from(orderLines).where(eq(orderLines.order_id, id)).orderBy(asc(orderLines.title), asc(orderLines.sku)),
+      db.select().from(payments).where(eq(payments.order_id, id)).orderBy(asc(payments.created_at)),
+    ])
+    return { ...order, lines, payments: paid }
+  }
+
+  /** What each vendor sold and is owed, for orders confirmed or shipped. */
+  async vendorSales(vendorId: string) {
+    const share = sql`round(${orderLines.total} * ${orderLines.commission_bps} / 10000.0)`
+    return this.#kernel.db
+      .select({
+        currency: orders.currency,
+        orders: sql<number>`count(distinct ${orders.id})::int`,
+        sales: sql<number>`sum(${orderLines.total})::float8`,
+        commission: sql<number>`sum(${share})::float8`,
+        owed: sql<number>`sum(${orderLines.total} - ${share})::float8`,
+      })
+      .from(orderLines)
+      .innerJoin(orders, eq(orders.id, orderLines.order_id))
+      .where(and(eq(orderLines.vendor_id, vendorId), inArray(orders.status, ["confirmed", "shipped"])))
+      .groupBy(orders.currency)
+  }
+}
